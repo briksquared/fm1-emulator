@@ -43,7 +43,8 @@ const params = new URLSearchParams(location.search);
 const stored = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
-const bundledCatalog = await (await fetch("firmwares.json?v=63")).json();
+const catalogRev = await (globalThis.FM1CatalogRevision ? globalThis.FM1CatalogRevision() : "0");
+const bundledCatalog = await (await fetch(`firmwares.json?v=${catalogRev}`)).json();
 const source = globalThis.FM1Source;
 // Open-license radar finds only (firmwares.json is never rewritten). Prefer the current key;
 // still read the older open-source key so 1.1.0 remembers survive an update.

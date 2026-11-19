@@ -4,7 +4,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-emulator-mirror.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools/sync-emulator-mirror.ps1 -Verify
 
-param([switch]$Verify)
+param([switch]$Verify, [switch]$DeploySite)
 
 $ErrorActionPreference = "Stop"
 # Script lives in fm1-emulator/tools → repo root is parent of tools
@@ -18,7 +18,7 @@ if (-not (Test-Path $privEmu)) { throw "private emulator missing: $privEmu" }
 
 # Shared feature/UI modules — keep these identical across public & private.
 $emuFiles = @(
-  "app-icon.png", "assist.js", "arp.js", "audition.js", "banks.js", "banks.json", "catalog-source.js", "catalog-updates.js",
+  "app-icon.png", "assist.js", "arp.js", "audition.js", "banks.js", "banks.json", "catalog-revision.js", "catalog-source.js", "catalog-updates.js",
   "chords.js", "customize.js", "deck.js", "engine.js", "extras.js", "favorites.js",
   "flash-core.js", "flash-vault.js", "fm1ota.js", "fm1pkg.js", "focus-lcd.js", "play-bar.js", "fxcc.js", "fwinfo.js", "fwsc.js",
   "gallery.js", "help.js", "howto.js", "host-panel.js", "index.html", "install.js", "issues.js", "jit.js", "keys.js",
@@ -45,7 +45,8 @@ $iconPairs = @(
   @{ src = "icon.png"; dst = "app\icon.png" },
   @{ src = "build\icon.png"; dst = "app\build\icon.png" }
 )
-$installedApp = "C:\Users\briks\FM-1 Emulator"
+$distUnpack = Join-Path $privRoot "app\dist\win-unpacked"
+$installedApp = if (Test-Path (Join-Path $distUnpack "FM-1 Emulator.exe")) { $distUnpack } else { "C:\Users\briks\FM-1 Emulator" }
 $shortcutPaths = @(
   "$env:USERPROFILE\Desktop\Apps\Shortcuts\FM-1 Emulator.lnk",
   "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\FM-1 Emulator.lnk",
@@ -235,5 +236,12 @@ Write-Output "SKIPPED catalog: firmwares.json, classify.json, boot-health.json (
 if ($unlisted.Count) {
   Write-Output "UNLISTED public files (add to sync allowlist or catalogSkip): $($unlisted -join ', ')"
 }
-Write-Output "NOTE: private desktop refreshes site-stage on npm start (prep_bundle.mjs)"
+Write-Output "NOTE: private desktop: npm run deploy:site (prep_bundle + verify + dist win-unpacked + shortcuts)"
+if (-not $Verify -and $DeploySite) {
+  $deploy = Join-Path $privRoot "tools\deploy-private-app-site.ps1"
+  if (Test-Path $deploy) {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File $deploy -SkipTest
+    Write-Output "DEPLOY: ran deploy-private-app-site.ps1"
+  } else { Write-Output "DEPLOY: missing $deploy" }
+}
 if ($missing.Count) { Write-Output "MISSING_SRC: $($missing -join ', ')"; exit 1 }

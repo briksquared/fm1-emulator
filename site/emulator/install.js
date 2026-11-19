@@ -8,7 +8,10 @@ import { loadWindowsUsbPolicy, blockedOnWindows, blockReason } from "./windows-u
 
 const params = new URLSearchParams(location.search);
 let cat = { firmwares: [] };
-try { cat = await (await fetch("firmwares.json?v=63")).json(); } catch (e) { console.warn("firmware catalog not loaded:", e); }
+try {
+  const rev = await (globalThis.FM1CatalogRevision ? globalThis.FM1CatalogRevision() : Promise.resolve("0"));
+  cat = await (await fetch(`firmwares.json?v=${rev}`)).json();
+} catch (e) { console.warn("firmware catalog not loaded:", e); }
 await loadWindowsUsbPolicy();
 
 // prefer the right column (saves / MIDI), falling back to any sidebar on older single-column layouts
@@ -173,7 +176,12 @@ function build(side) {
     if (blockedOnWindows(f.id, f.product)) continue;
     sel.add(new Option(`${f.name} ${f.version || ""}`.trim(), f.id));
   }
-  const cur = params.get("fw"); if (cur && cat.firmwares.some(f => f.id === cur)) sel.value = cur;
+  const hasOpt = (id) => id && [...sel.options].some((o) => o.value === id);
+  const savedInstall = (() => { try { return localStorage.getItem("fm1.install.fw"); } catch { return null; } })();
+  const cur = params.get("fw");
+  const pick = [savedInstall, cur].find((id) => hasOpt(id)) || sel.options[0]?.value || "";
+  if (pick) sel.value = pick;
+  sel.addEventListener("change", () => { try { localStorage.setItem("fm1.install.fw", sel.value); } catch { /* private mode */ } });
 
   // One-way follow: when the left bar / gallery / emulator picks a firmware to play, mirror it
   // here so Install is ready without re-searching. Changing #inst-fw by hand never pushes back

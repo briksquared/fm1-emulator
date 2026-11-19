@@ -12,7 +12,7 @@
       setTimeout(wait, 50);
     })();
   });
-  const V = "61"; // catalog cache version, keep in step with main.js
+  const catalogRev = () => (globalThis.FM1CatalogRevision ? globalThis.FM1CatalogRevision() : Promise.resolve("0"));
   const ICONS = {
     synth: '<path d="M2 12c3 0 3-8 6-8s3 16 6 16 3-8 6-8"/>',
     groove: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
@@ -39,10 +39,11 @@
   ready(async (fwSel, nav) => {
     let cat, capsArr, healthDoc;
     try {
+      const rev = await catalogRev();
       [cat, capsArr, healthDoc] = await Promise.all([
-        pageCatalog().then((c) => c || fetch("firmwares.json?v=" + V).then((r) => r.json())),
-        fetch("classify.json?v=" + V).then((r) => r.json()).catch(() => []),
-        fetch("boot-health.json?v=" + V).then((r) => r.json()).catch(() => null),
+        pageCatalog().then((c) => c || fetch(`firmwares.json?v=${rev}`).then((r) => r.json())),
+        fetch(`classify.json?v=${rev}`).then((r) => r.json()).catch(() => []),
+        fetch(`boot-health.json?v=${rev}`).then((r) => r.json()).catch(() => null),
       ]);
     } catch { return; }
     const CAPS = Object.fromEntries((capsArr || []).map((c) => [c.id, c]));

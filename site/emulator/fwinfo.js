@@ -49,7 +49,10 @@
   }
   ready(async (fwSel) => {
     let catalog = null, health = null;
-    try { catalog = (await pageCatalog()) || await fetch("firmwares.json?v=61").then((r) => r.json()); } catch {}
+    try {
+      const rev = globalThis.FM1CatalogRevision ? await globalThis.FM1CatalogRevision() : "0";
+      catalog = (await pageCatalog()) || await fetch(`firmwares.json?v=${rev}`).then((r) => r.json());
+    } catch {}
     try { health = await fetch("boot-health.json?v=57").then((r) => r.json()).catch(() => null); } catch {}
 
     const css = document.createElement("style");

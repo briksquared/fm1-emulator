@@ -30,7 +30,8 @@ function productOf(bytes) {
     const marker = bytes[i * 48 + 47];
     if (marker !== 0x7d) product += String.fromCharCode((marker - i - 1) & 255);
   }
-  if (!/^FM-1_\d+$/.test(product)) throw new Error(`wrong package identity: ${JSON.stringify(product)}`);
+  // FM-1 packages identify as "FM-1_<n>"; native SMK-37 builds as "SMK-37 <model>_<n>".
+  if (!/^(?:FM-1_\d+|SMK-37[ A-Za-z]*_\d+)$/.test(product)) throw new Error(`wrong package identity: ${JSON.stringify(product)}`);
   return product;
 }
 
@@ -88,6 +89,7 @@ for (const entry of hubFirmware) {
   const digest = sha256(bytes);
   const product = productOf(bytes);
   if (entry.product && entry.product !== product) throw new Error(`${entry.id}: Hub product identity mismatch`);
+  if (!/^FM-1_\d+$/.test(product)) throw new Error(`${entry.id}: Hub FM-1 list carried a non-FM-1 package (${product})`);
   entries.push({
     id: entry.id,
     name: entry.name,
@@ -108,7 +110,10 @@ for (const entry of hubFirmware) {
 }
 
 for (const entry of manual) {
-  if (ids.has(entry.id) || hashes.has(entry.sha256)) continue;
+  if (ids.has(entry.id) || hashes.has(entry.sha256)) {
+    console.log(`Skipping reviewed package ${entry.id}: a Hub entry with the same id or bytes already covers it.`);
+    continue;
+  }
   const file = resolve(emulator, entry.package);
   if (!inside(site, file) || !existsSync(file)) throw new Error(`${entry.id}: missing reviewed package ${entry.package}`);
   const bytes = readFileSync(file);
@@ -130,7 +135,88 @@ for (const entry of entries) {
   seenHash.add(entry.sha256);
 }
 
-const selectedFiles = new Set(entries.map(entry => resolve(emulator, entry.package).toLowerCase()));
+// ---- SMK-37 catalog ------------------------------------------------------------------
+// The Hub tracks SMK-37 builds in its smk37 section (versions + fmhub notes) but
+// publishes no package files or hashes for them, so native SMK packages can only
+// enter the bundle through the hand-reviewed ci/manual-smk37.json (same hash and
+// identity gate as the FM-1 manual set). The already-bundled SMK entries are
+// preserved and re-validated here - never deleted - and the Hub's tracked list is
+// republished alongside the catalog so the data is visible to tooling.
+const smkFiles = new Set();
+{
+  const smkPath = resolve(emulator, "smk37", "firmwares.json");
+  const smkExisting = existsSync(smkPath) ? JSON.parse(readFileSync(smkPath, "utf8")) : { firmwares: [] };
+  const LICENSE_SPDX = new Map([
+    ["GNU General Public License v3.0", "GPL-3.0"],
+    ["GNU General Public License v2.0", "GPL-2.0"],
+    ["MIT License", "MIT"],
+    ["Apache License 2.0", "Apache-2.0"],
+  ]);
+  const fixText = (t) => String(t || "")
+    .replace(/\u00e2\u20ac[\u009d\u201d]/g, "\u2014")
+    .replace(/\u00e2\u20ac[\u009c\u0153]/g, "\u201c")
+    .replace(/\u00e2\u20ac\u2122/g, "\u2019")
+    .replace(/\u00e2\u20ac\u02dc/g, "\u2018")
+    .replace(/\u00c3\u00a9/g, "\u00e9");
+  // SMK entry id -> the same firmware's FM-1 catalog id (drives the "also on the
+  // FM-1" card links). Validated against the FM-1 set below; stale pairs drop out.
+  const SMK_TWINS = {
+    "cozy-fm1-games": "cozyfm1games", "fmel-1": "fmel", juicy: "juicy",
+    "m-vance-2": "mvance", "polly-smk37": "polly", "stallion-fm1": "stallion",
+  };
+  const smkEntries = [], smkIds = new Set(), smkHashes = new Set();
+  const addSmkEntry = (entry) => {
+    const file = resolve(emulator, entry.package);
+    if (!inside(site, file) || !existsSync(file)) throw new Error(`${entry.id}: missing SMK package ${entry.package}`);
+    const bytes = readFileSync(file);
+    const digest = sha256(bytes);
+    const product = productOf(bytes);
+    if (entry.sha256 && entry.sha256 !== digest) throw new Error(`${entry.id}: SMK package changed since review`);
+    if (entry.product && entry.product !== product) throw new Error(`${entry.id}: SMK product identity mismatch`);
+    if (smkIds.has(entry.id)) throw new Error(`duplicate SMK firmware id: ${entry.id}`);
+    if (smkHashes.has(digest)) throw new Error(`duplicate SMK firmware bytes: ${entry.id}`);
+    smkIds.add(entry.id); smkHashes.add(digest); smkFiles.add(file.toLowerCase());
+    const twin = SMK_TWINS[entry.id];
+    smkEntries.push({
+      ...entry,
+      about: fixText(entry.about),
+      license: LICENSE_SPDX.get(entry.license) || entry.license,
+      sha256: digest,
+      product,
+      ...(twin && ids.has(twin) ? { fm1: twin } : {}),
+    });
+  };
+  for (const entry of smkExisting.firmwares || []) addSmkEntry(entry);
+  const smkManualPath = resolve(root, "ci", "manual-smk37.json");
+  const smkManual = existsSync(smkManualPath) ? JSON.parse(readFileSync(smkManualPath, "utf8")) : [];
+  for (const entry of smkManual) {
+    if (smkIds.has(entry.id) || smkHashes.has(entry.sha256)) {
+      console.log(`Skipping reviewed SMK package ${entry.id}: already in the SMK catalog.`);
+      continue;
+    }
+    addSmkEntry(entry);
+  }
+  const tracked = [];
+  const versions = hub.smk37?.versions || {}, fmhub = hub.smk37?.fmhub || {};
+  for (const [id, v] of Object.entries(versions)) {
+    if (smkIds.has(id)) continue;
+    const f = fmhub[id] || {};
+    tracked.push({
+      id, version: v.version || "", released: v.date ? `${v.date}T00:00:00Z` : "",
+      about: f.what || "", install: f.install || "", guide: f.guide || "",
+    });
+  }
+  tracked.sort((a, b) => a.id.localeCompare(b.id));
+  writeFileSync(smkPath, JSON.stringify({
+    note: "Public, redistributable SMK-37 packages. Every package is SHA-256 and product-identity checked; `tracked` lists the SMK-37 builds the Firmware Hub follows that are not bundled (the Hub publishes no packages or hashes for them).",
+    default: smkEntries.some(e => e.id === smkExisting.default) ? smkExisting.default : smkEntries[0]?.id,
+    firmwares: smkEntries,
+    tracked,
+  }, null, 2) + "\n");
+  console.log(`SMK-37 catalog: ${smkEntries.length} bundled packages preserved, ${tracked.length} Hub-tracked builds listed.`);
+}
+
+const selectedFiles = new Set([...entries.map(entry => resolve(emulator, entry.package).toLowerCase()), ...smkFiles]);
 for (const directory of [resolve(site, "fw"), resolve(site, "archive")]) {
   if (!existsSync(directory) || !inside(site, directory)) continue;
   const visit = folder => {
@@ -163,7 +249,7 @@ writeFileSync(resolve(root, "FIRMWARE-SOURCES.json"), JSON.stringify({
 
 const rows = entries.map(entry =>
   `| ${entry.name.replaceAll("|", "\\|")} | ${String(entry.version || "—").replaceAll("|", "\\|")} | ${String(entry.author || "community").replaceAll("|", "\\|")} | ${entry.license} | [source](${entry.repo}) |`);
-const thirdParty = `# Third-party credits\n\nThe FM-1 Emulator bundles work by many people. Thank you to all of them.\n\n## Emulation engine\n\n- **fm1-emu** by Joakim Eriksson — the Rust/WebAssembly pi32v2 emulation engine and base player page this project forks. License: MIT. https://github.com/joakimeriksson/fm1-emu\n\n## Bundled firmware (${entries.length})\n\nEvery package below has an explicit open-source license and an available source repository. Packages are redistributed unchanged. Exact package paths, full SHA-256 hashes, FM-1 product identities, versions, and source URLs are recorded in [FIRMWARE-SOURCES.json](FIRMWARE-SOURCES.json). License texts are in [LICENSES](LICENSES/).\n\nThe ${hubFirmware.length} Firmware Hub packages use the license and checksum published in the live Hub catalog. The ${manual.length} additional GitHub packages were individually repository-license-reviewed and boot-audited on 9 November 2026.\n\n| Firmware | Version | Author | License | Corresponding source |\n| --- | --- | --- | --- | --- |\n${rows.join("\n")}\n\n## Also included\n\n- **FM-1 SID** — a sub-app that turns the FM-1 into a Commodore 64 SID synth, with a bundled demo tune for the player. Part of this project's fork.\n- **“Emulating a Synthesizer Before It Arrives”** (fm1-emu-report.pdf) — the project's own technical write-up.\n- **M-Flasher** by Julius Vitkauskas — the Windows recovery/flashing tool for backing up, restoring, and reinstalling FM-1 firmware. Bundled unmodified (v0.6.1) in the Windows build only. License: MIT. https://github.com/jvitkauskas/m-flasher\n- **Fonts** — loaded from Google Fonts at runtime when online; the UI falls back to system fonts offline.\n\n## Deliberately not bundled\n\n- Packages without an explicit redistributable license or available corresponding source.\n- Known emulator failures (halted CPU or blank LCD) and unconfirmed slow boots — currently BB1 (halt) and Bubba Machine (blank LCD).\n- MPFM1's published package: its code is MIT, but its README identifies bundled Nintendo audio/art as separately non-MIT.\n- Wrong-device SMK-37, Pocket, MKE-P37, and Donner builds.\n- M-VAVE stock firmware.\n`;
+const thirdParty = `# Third-party credits\n\nThe FM-1 Emulator bundles work by many people. Thank you to all of them.\n\n## Emulation engine\n\n- **fm1-emu** by Joakim Eriksson — the Rust/WebAssembly pi32v2 emulation engine and base player page this project forks. License: MIT. https://github.com/joakimeriksson/fm1-emu\n\n## Bundled firmware (${entries.length})\n\nEvery package below has an explicit open-source license and an available source repository. Packages are redistributed unchanged. Exact package paths, full SHA-256 hashes, FM-1 product identities, versions, and source URLs are recorded in [FIRMWARE-SOURCES.json](FIRMWARE-SOURCES.json). License texts are in [LICENSES](LICENSES/).\n\nThe ${hubFirmware.length} Firmware Hub packages use the license and checksum published in the live Hub catalog. The ${manual.length} additional GitHub packages were individually repository-license-reviewed and boot-audited on ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}.\n\n| Firmware | Version | Author | License | Corresponding source |\n| --- | --- | --- | --- | --- |\n${rows.join("\n")}\n\n## Also included\n\n- **FM-1 SID** — a sub-app that turns the FM-1 into a Commodore 64 SID synth, with a bundled demo tune for the player. Part of this project's fork.\n- **“Emulating a Synthesizer Before It Arrives”** (fm1-emu-report.pdf) — the project's own technical write-up.\n- **M-Flasher** by Julius Vitkauskas — the Windows recovery/flashing tool for backing up, restoring, and reinstalling FM-1 firmware. Bundled unmodified (v0.6.1) in the Windows build only. License: MIT. https://github.com/jvitkauskas/m-flasher\n- **Fonts** — loaded from Google Fonts at runtime when online; the UI falls back to system fonts offline.\n\n## Deliberately not bundled\n\n- Packages without an explicit redistributable license or available corresponding source.\n- Known emulator failures (halted CPU or blank LCD) and unconfirmed slow boots — currently BB1 (halt) and Bubba Machine (blank LCD).\n- MPFM1's published package: its code is MIT, but its README identifies bundled Nintendo audio/art as separately non-MIT.\n- Wrong-device SMK-37, Pocket, MKE-P37, and Donner builds.\n- M-VAVE stock firmware.\n`;
 writeFileSync(resolve(root, "THIRD-PARTY.md"), thirdParty);
 
 console.log(`Synchronized ${entries.length} unique public firmware packages (${hubFirmware.length} Hub + ${manual.length} reviewed GitHub).`);

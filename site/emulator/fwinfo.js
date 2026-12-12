@@ -1,5 +1,5 @@
 // Firmware info: a panel showing what a firmware actually is — author, version,
-// license, what it does, and a link to its source — for a 311-strong collection
+// license, what it does, and a link to its source — for a 500-plus collection
 // where the gallery card only shows a truncated blurb. Reads the catalogue the
 // emulator already serves; opened from the command palette.
 (function () {
@@ -51,7 +51,8 @@
     let catalog = null, health = null;
     try {
       const rev = globalThis.FM1CatalogRevision ? await globalThis.FM1CatalogRevision() : "0";
-      catalog = (await pageCatalog()) || await fetch(`firmwares.json?v=${rev}`).then((r) => r.json());
+      const ownCatalog = document.documentElement.dataset.device === "smk37" ? "smk37/firmwares.json" : "firmwares.json";
+      catalog = (await pageCatalog()) || await fetch(`${ownCatalog}?v=${rev}`).then((r) => r.json());
     } catch {}
     try { health = await fetch("boot-health.json?v=58").then((r) => r.json()).catch(() => null); } catch {}
 

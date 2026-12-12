@@ -1,7 +1,111 @@
 {
-  "generated": "2026-12-12T00:15:58.016Z",
+  "generated": "2026-12-12T03:07:44.305Z",
   "policy": "Explicit open-source license, available corresponding source, FM-1 package identity, unique bytes, and passing emulator boot audit.",
   "firmwares": [
+    {
+      "id": "soundplant",
+      "name": "SoundPlant",
+      "version": "2.1.0",
+      "released": "2026-12-12T02:42:42Z",
+      "author": "daemon-summoner",
+      "license": "MPL-2.0",
+      "source": "https://github.com/daemon-summoner/fm1-soundplant/tree/v2.1.0",
+      "package": "site/fw/soundplant-2.1.0.fwsc",
+      "sha256": "66abba60648413489816e6266e2332122c9d2d0f0be73b58969e1f220122f8f3",
+      "product": "FM-1_57020100",
+      "hub": "soundplant"
+    },
+    {
+      "id": "jiant",
+      "name": "JIANT FM",
+      "version": "V10.9.07",
+      "released": "2026-12-12T02:08:16Z",
+      "author": "juanjiant-bit",
+      "license": "GPL-3.0",
+      "source": "https://github.com/juanjiant-bit/JIANT/tree/main",
+      "package": "site/fw/jiant-V10.9.07+52c55802.fwsc",
+      "sha256": "52c558024a6fa3e7e0e56ab0e3346c67c6407e2375bc7e3b0fa507734b73208f",
+      "product": "FM-1_909",
+      "hub": "jiant"
+    },
+    {
+      "id": "matryoshka",
+      "name": "Matryoshka",
+      "version": "1.42.2",
+      "released": "2026-12-12T01:54:00Z",
+      "author": "michael glaviano",
+      "license": "GPL-3.0",
+      "source": "https://github.com/glvno/matryoshka/tree/v1.42.2",
+      "package": "site/fw/matryoshka-1.42.2.fwsc",
+      "sha256": "e0536484beda6d3fd67fb5af254db080525091c1475f2c5727531a021bca5b45",
+      "product": "FM-1_7014202",
+      "hub": "matryoshka"
+    },
+    {
+      "id": "audiorouter",
+      "name": "FM1 Audio Router",
+      "version": "0.7.1",
+      "released": "2026-12-12T01:50:01Z",
+      "author": "MAX RAVE",
+      "license": "MPL-2.0",
+      "source": "https://github.com/maxravedj/fm1-audio-router/tree/v0.7.1",
+      "package": "site/fw/audiorouter-0.7.1.fwsc",
+      "sha256": "4e6c35f909379f4d1520819ed77f2df8642985c22d714c9796a6f3be93522c81",
+      "product": "FM-1_731000701",
+      "hub": "audiorouter"
+    },
+    {
+      "id": "quantumgammawave",
+      "name": "Quantum GammaWave",
+      "version": "3.4.7",
+      "released": "2026-12-12T01:45:07Z",
+      "author": "Guille Lauría",
+      "license": "GPL-3.0",
+      "source": "https://github.com/Guillel51/Quantum-GammaWave/tree/v3.4.7",
+      "package": "site/fw/quantumgammawave-3.4.7.fwsc",
+      "sha256": "814ddeece0778cef249dcaeabb8dbe5afaca9ae24e1556a532e7492dfaa58951",
+      "product": "FM-1_965",
+      "hub": "quantumgammawave"
+    },
+    {
+      "id": "obervave",
+      "name": "OberVave",
+      "version": "3.9",
+      "released": "2026-12-12T01:07:28Z",
+      "author": "zvenson",
+      "license": "GPL-3.0",
+      "source": "https://github.com/zvenson/obervave/tree/v3.9",
+      "package": "site/fw/obervave-3.9.fwsc",
+      "sha256": "d07834a07f5c225b4ce804d11d8d5ab69ecdfe795fabbbcee74297b417243b3d",
+      "product": "FM-1_9539",
+      "hub": "obervave"
+    },
+    {
+      "id": "bloom",
+      "name": "BLOOM",
+      "version": "0.6",
+      "released": "2026-12-12T00:36:04Z",
+      "author": "Alex Trzyna",
+      "license": "MPL-2.0",
+      "source": "https://github.com/alextrzyna/fm1-bloom/tree/v0.6",
+      "package": "site/fw/bloom-0.6.fwsc",
+      "sha256": "90f61af98b1a43b42f4e31bc0dca026c3d6cea83d03459db9400e64c68734c00",
+      "product": "FM-1_2566000600",
+      "hub": "bloom"
+    },
+    {
+      "id": "skrewellfm1",
+      "name": "Skrewell-FM1",
+      "version": "1.0.0",
+      "released": "2026-12-12T00:13:07Z",
+      "author": "GoM (T-Brothers)",
+      "license": "GPL-3.0",
+      "source": "https://github.com/GomSamurai/skrewell-fm1/tree/v1.0.0",
+      "package": "site/fw/skrewellfm1-1.0.0.fwsc",
+      "sha256": "33043fe4d053275c5666d7f0d42dc049c01ba536baf3d3f8895ca97a600f73a5",
+      "product": "FM-1_757100",
+      "hub": "skrewellfm1"
+    },
     {
       "id": "spampy",
       "name": "SPAMPY",
@@ -14,19 +118,6 @@
       "sha256": "4cf2b8863584073d236ffd93d469cf1af700b4adc19e1bcd256959aa1d1d3d34",
       "product": "FM-1_084",
       "hub": "spampy"
-    },
-    {
-      "id": "quantumgammawave",
-      "name": "Quantum GammaWave",
-      "version": "3.4.5",
-      "released": "2026-12-11T23:16:11Z",
-      "author": "Guille Lauría",
-      "license": "GPL-3.0",
-      "source": "https://github.com/Guillel51/Quantum-GammaWave/tree/v3.4.5",
-      "package": "site/fw/quantumgammawave-3.4.5.fwsc",
-      "sha256": "78151bac23f77720fb0942a259e91293ad835e08a8054ffb4af02def24c6ea66",
-      "product": "FM-1_965",
-      "hub": "quantumgammawave"
     },
     {
       "id": "chordcompanion",
@@ -53,19 +144,6 @@
       "sha256": "7733453030db73e32342f073d569614d889a4005f50c2eb3b47ad3e032504a14",
       "product": "FM-1_830030100",
       "hub": "fractalscope"
-    },
-    {
-      "id": "jiant",
-      "name": "JIANT FM",
-      "version": "V10.9.07",
-      "released": "2026-12-11T22:57:16Z",
-      "author": "juanjiant-bit",
-      "license": "GPL-3.0",
-      "source": "https://github.com/juanjiant-bit/JIANT/tree/main",
-      "package": "site/fw/jiant-V10.9.07+545a25b6.fwsc",
-      "sha256": "545a25b61113cc3ff635465f7adbbe956b969dd556a91fb8194e9f5775d729bc",
-      "product": "FM-1_909",
-      "hub": "jiant"
     },
     {
       "id": "beatboxed",
@@ -172,19 +250,6 @@
       "hub": "ogsynth"
     },
     {
-      "id": "bloom",
-      "name": "BLOOM",
-      "version": "0.5",
-      "released": "2026-12-11T20:13:58Z",
-      "author": "Alex Trzyna",
-      "license": "MPL-2.0",
-      "source": "https://github.com/alextrzyna/fm1-bloom/tree/v0.5",
-      "package": "site/fw/bloom-0.5.fwsc",
-      "sha256": "7f9c6b7b9a2bb2f3a5ea7221119671752fc4818b0fd37483dbff4f39433564cf",
-      "product": "FM-1_2566000500",
-      "hub": "bloom"
-    },
-    {
       "id": "openvalive",
       "name": "OpenVALive",
       "version": "0.3.2",
@@ -211,19 +276,6 @@
       "hub": "dp3oyb"
     },
     {
-      "id": "matryoshka",
-      "name": "Matryoshka",
-      "version": "1.42.0",
-      "released": "2026-12-11T19:17:23Z",
-      "author": "michael glaviano",
-      "license": "GPL-3.0",
-      "source": "https://github.com/glvno/matryoshka/tree/v1.42.0",
-      "package": "site/fw/matryoshka-1.42.0.fwsc",
-      "sha256": "f0fab36eaf6f0c756070974b5b3e35e37e779bcb304064f181814085b1eb55d3",
-      "product": "FM-1_7014200",
-      "hub": "matryoshka"
-    },
-    {
       "id": "fm1dark",
       "name": "FM1 Dark",
       "version": "0.16.1",
@@ -235,19 +287,6 @@
       "sha256": "1e49b6e4991f60da37457af6e8f8142d06c40d134b6f8f3302ab5d8bc4ac6f7c",
       "product": "FM-1_108001601",
       "hub": "fm1dark"
-    },
-    {
-      "id": "audiorouter",
-      "name": "FM1 Audio Router",
-      "version": "0.7",
-      "released": "2026-12-11T18:28:34Z",
-      "author": "MAX RAVE",
-      "license": "MPL-2.0",
-      "source": "https://github.com/maxravedj/fm1-audio-router/tree/v0.7",
-      "package": "site/fw/audiorouter-0.7.fwsc",
-      "sha256": "eb85448be81e4bde36c0e6c11d59b99847687920c5948752c0077695fbc6f380",
-      "product": "FM-1_731000700",
-      "hub": "audiorouter"
     },
     {
       "id": "abyss",
@@ -313,19 +352,6 @@
       "sha256": "5ca015bd68a27df3de38e98b81e80b470c7efbfecc460a5a99226705d2770dad",
       "product": "FM-1_92210004",
       "hub": "compas"
-    },
-    {
-      "id": "soundplant",
-      "name": "SoundPlant",
-      "version": "2.0.0",
-      "released": "2026-12-11T05:26:34Z",
-      "author": "daemon-summoner",
-      "license": "MPL-2.0",
-      "source": "https://github.com/daemon-summoner/fm1-soundplant/tree/v2.0.0",
-      "package": "site/fw/soundplant-2.0.0.fwsc",
-      "sha256": "fa4a2a1f9d195822635d68ca7d125b7cb2420279d38fd6fa359852b72729827c",
-      "product": "FM-1_57020000",
-      "hub": "soundplant"
     },
     {
       "id": "deviant",
@@ -1732,19 +1758,6 @@
       "hub": "remotefm1"
     },
     {
-      "id": "obervave",
-      "name": "OberVave",
-      "version": "3.8",
-      "released": "2026-12-05T00:09:00Z",
-      "author": "zvenson",
-      "license": "GPL-3.0",
-      "source": "https://github.com/zvenson/obervave/tree/v3.8",
-      "package": "site/fw/obervave-3.8.fwsc",
-      "sha256": "17d95f48258680d3c663d6148ff6b3b6173ea2bc64c63e15d22d03655d29ce8d",
-      "product": "FM-1_9538",
-      "hub": "obervave"
-    },
-    {
       "id": "arpattack",
       "name": "ArpAttack",
       "version": "1.2.0",
@@ -1904,7 +1917,7 @@
       "id": "tonitor",
       "name": "Tonitor",
       "version": "2026.12.03",
-      "released": "2026-12-03T21:07:37Z",
+      "released": "2026-12-03T21:07:36Z",
       "author": "Nuno Zimas",
       "license": "GPL-3.0",
       "source": "https://github.com/nzimas/tonitor/tree/main",
@@ -6103,7 +6116,7 @@
       "id": "tribe",
       "name": "TRIBE",
       "version": "0.3-beta",
-      "released": "2026-10-22T20:25:22Z",
+      "released": "2026-10-22T20:25:21Z",
       "author": "apiel",
       "license": "GPL-3.0",
       "source": "https://github.com/apiel/fm1-tribe/tree/main",

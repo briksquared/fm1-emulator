@@ -12,9 +12,9 @@ import {
   sessionLive, markSessionLive, clearSession, hideStartForSession,
   mayEnsurePlaying, autostartFromParams,
 } from "./session-play.js?v=1";
-import { mergeCatalog, isSafeRemembered } from "./catalog-updates.js?v=6";
+import { mergeCatalog, isSafeRemembered } from "./catalog-updates.js?v=8";
 import { loadWindowsUsbPolicy, filterFirmwaresForPlatform, blockedOnWindows } from "./windows-usb-policy.js?v=1";
-import { wireRadar } from "./radar.js?v=3";
+import { wireRadar } from "./radar.js?v=5";
 import {
   remapChannel, isActivityMessage, isFm1PortName, splitSysex,
   parseRemoteFm1, parseFm1Ctrl, parsePanelAbsolute,
@@ -69,11 +69,20 @@ try {
 const source = globalThis.FM1Source;
 // Open-license radar finds only (firmwares.json is never rewritten). Prefer the current key;
 // still read the older open-source key so 1.1.0 remembers survive an update.
-const radarKey = "fm1.firmware-radar.v1";
+// Remembered radar finds are stored per device page. The pre-split shared key is
+// migrated on first read: each page keeps only its own device's finds, so applying
+// finds on one page can no longer erase the other page's set.
+const radarKey = `fm1.firmware-radar.${DEVICE}.v1`;
 const legacyRadarKey = "fm1.open-source-catalog.v1";
+const sharedRadarKey = "fm1.firmware-radar.v1";
 let radarRemembered = [];
 try {
-  const raw = JSON.parse(stored(radarKey) || stored(legacyRadarKey) || "[]");
+  let raw = JSON.parse(stored(radarKey) || "null");
+  if (!Array.isArray(raw)) {
+    const shared = JSON.parse(stored(sharedRadarKey) || stored(legacyRadarKey) || "[]");
+    raw = (Array.isArray(shared) ? shared : []).filter(isSafeRemembered);
+    if (raw.length) { try { localStorage.setItem(radarKey, JSON.stringify(raw)); } catch { /* quota */ } }
+  }
   radarRemembered = (Array.isArray(raw) ? raw : []).filter(isSafeRemembered);
 } catch { /* discard malformed local data */ }
 const catalog = mergeCatalog(bundledCatalog, radarRemembered);

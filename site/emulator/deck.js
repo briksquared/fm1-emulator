@@ -430,6 +430,12 @@
         background:#1a1c20;border:1px solid #3a3d44;border-radius:2px;
         box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 8px 22px rgba(0,0,0,.5)}
       .fm1-cables{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:5}
+      .fm1-baybar{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;border:1px solid #2a2c31;background:#16181c}
+      .fm1-baybar .lw-brand{font:600 8px 'Space Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#8a909a;margin-right:2px}
+      .fm1-bay-toggle{margin-left:auto;min-width:0;padding:2px 8px;border-radius:2px;cursor:pointer;line-height:1.2;
+        font:600 9px 'Space Mono',monospace;letter-spacing:.08em;text-transform:uppercase;color:#c8ccd4;
+        background:#22242a;border:1px solid #3a3d44}
+      .fm1-bay-toggle:hover{background:#2a2c33}
       /* Slim cable bar */
       .fm1-livewire{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 6px;
         border-radius:6px;border:1px solid #2a2c31;background:#16181c}
@@ -771,7 +777,27 @@
     const bay = el("div", "fm1-bay");
     const svg = document.createElementNS(svgNS, "svg"); svg.setAttribute("class", "fm1-cables");
     const mods = el("div", "fm1-mods");
-    bay.append(livewire, mods, svg);
+    // Minimize: fold the whole plugin rack (cable bar + modules + cables) down to this
+    // one slim bar, and back. Remembered per device page, like the panel layout prefs.
+    const baybar = el("div", "fm1-baybar");
+    const bayBrand = el("span", "lw-brand"); bayBrand.textContent = "Plugins";
+    const bayToggle = el("button", "fm1-bay-toggle"); bayToggle.type = "button";
+    bayToggle.title = "Minimize or restore the plugins section";
+    const bayIsMin = () => { try { return localStorage.getItem("fm1.bay.min") === "1"; } catch { return false; } };
+    const applyBay = () => {
+      const min = bayIsMin();
+      for (const part of [livewire, mods, svg]) part.style.display = min ? "none" : "";
+      bayToggle.textContent = min ? "\u25b8 Show plugins" : "\u25be Minimize";
+      bayToggle.setAttribute("aria-expanded", String(!min));
+    };
+    bayToggle.onclick = () => {
+      try { localStorage.setItem("fm1.bay.min", bayIsMin() ? "0" : "1"); } catch { /* private mode */ }
+      applyBay();
+      window.dispatchEvent(new Event("resize"));
+    };
+    baybar.append(bayBrand, bayToggle);
+    bay.append(baybar, livewire, mods, svg);
+    applyBay();
 
     const links = []; // { color, from, to, seed, mod }
 

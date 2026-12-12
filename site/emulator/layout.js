@@ -13,18 +13,21 @@
 // closes the Customize drawer too.
 import { FlashJournal, pendingRecovery } from "./flash-core.js?v=5";
 
-const KEY = "fm1.layout.v1";
+// Layout prefs are per device page (the two pages have different panels); the old
+// shared key is adopted once per page so existing setups survive the split.
+const KEY = `fm1.layout.${document.documentElement.dataset.device || "fm1"}.v1`;
+const LEGACY_KEY = "fm1.layout.v1";
 const REGIONS = [
   { id: "top", label: "Top bar", sel: "header.site", place: "end" },
   { id: "transport", label: "Transport bar", sel: "#fm1-transport", place: "end" },
-  { id: "left", label: "Left sidebar", sel: "aside.side-left", place: "side" },
+  { id: "left", label: "Firmware band", sel: "aside.side-left, .fwband", place: "side" },
   { id: "right", label: "Right sidebar", sel: "aside.side-right", place: "side" },
   { id: "title", label: "Title row", sel: ".deck > .deck-head", place: "end" },
   { id: "hints", label: "Shortcut hints", sel: ".deck > p.hint", place: "end" },
 ];
 const PANELS = [
-  { id: "now", label: "Now running", sel: "aside.side-left > section.box:not(.update-box)" },
-  { id: "radar", label: "Firmware radar", sel: "aside.side-left > section.update-box" },
+  { id: "now", label: "Now running", sel: ".fwband > section.fw-id, aside.side-left > section.box:not(.update-box)" },
+  { id: "radar", label: "Firmware radar", sel: ".fwband > section.update-box, aside.side-left > section.update-box" },
   { id: "install", label: "Install firmware", sel: "aside.side-right > section.install-box" },
 ];
 // floating tool panels: [panel id, its button id, name]
@@ -32,7 +35,11 @@ const POPS = [["keys-pop", "keys-btn", "Keys"], ["rec-pop", "rec-btn", "Rec"], [
   ["bank-pop", "bank-btn", "Banks"], ["res-pop", "res-btn", "Resources"], ["scope-pop", "scope-btn", "Scope"],
   ["tuner-pop", "tuner-btn", "Tuner"], ["mon-pop", "mon-btn", "MIDI monitor"], ["wav-pop", "wav-btn", "Audio"]];
 
-const load = () => { try { const o = JSON.parse(localStorage.getItem(KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; } };
+const load = () => { try {
+  let raw = localStorage.getItem(KEY);
+  if (!raw) { raw = localStorage.getItem(LEGACY_KEY); if (raw) { try { localStorage.setItem(KEY, raw); } catch { /* quota */ } } }
+  const o = JSON.parse(raw || "{}"); return o && typeof o === "object" ? o : {};
+} catch { return {}; } };
 let saved = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* storage full or off: the choice lasts this session */ } };
 const refit = () => { try { window.FM1Rig?.fit?.(); } catch { /* deck not built yet */ } };

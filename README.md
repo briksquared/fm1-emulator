@@ -16,7 +16,7 @@ choose a firmware, press **Start**, and play with your keyboard, mouse, or a MID
 
 ## What's new
 
-523 open-license firmwares built in, every one boot-checked. New SMK-37 page for the 37-key M-VAVE keyboard, boot-health warnings on firmwares that halt, stay silent, or show a blank screen in the emulator, and a safer installer that warns before writing to a device in update mode or an unverified board.
+524 open-license firmwares built in, every one boot-checked. New SMK-37 page for the 37-key M-VAVE keyboard, boot-health warnings on firmwares that halt, stay silent, or show a blank screen in the emulator, and a safer installer that warns before writing to a device in update mode or an unverified board.
 
 ## Download
 
@@ -49,7 +49,7 @@ Full per-platform detail: **[Installation & first run](docs/Installation.md)**.
 
 ## Features
 
-- **Open-source firmwares bundled** — 523 packages, newest first, unique, fully offline
+- **Open-source firmwares bundled** — 524 packages, newest first, unique, fully offline
 - **Search every firmware** — names, IDs, versions, authors, licenses, products, descriptions
 - **Update radar** — finds newly published open-license packages; downloads only when you pick one
 - **Load your own** — drag any `.fwsc` onto the window

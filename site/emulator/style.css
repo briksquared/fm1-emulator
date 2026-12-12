@@ -566,3 +566,25 @@ kbd { background: linear-gradient(180deg, var(--ui-cap-top, #2c2d31), var(--ui-c
 @media (prefers-reduced-motion: reduce) {
   .box button, .file, #start, .fm1-flash-btn, .sitenav a { transition: none; }
 }
+
+/* Firmware band: identifier | radar | controls in three equal columns directly under the
+   player. The band shrinks its own type, controls and padding so the three columns always
+   fit the available width - they never wrap to fewer columns and never overflow. */
+.fwband { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; position: relative; align-items: start; }
+.player > .fwband { flex: 0 0 100%; margin-top: 0; order: 2; }
+.fwband > .lay-sidehead { position: absolute; top: -18px; right: 0; z-index: 3; margin: 0; }
+.fwband > .box { min-width: 0; margin: 0; font-size: 12px; padding: 10px 12px; gap: 6px; }
+.fwband > .box > label { font-size: 12px; gap: 6px; }
+.fwband select, .fwband input[type="search"] { max-width: 100%; min-width: 0; }
+.fwband .radar-actions { flex-wrap: wrap; gap: 6px; }
+.fwband .radar-actions button { padding: 3px 8px; font-size: 11.5px; }
+.fwband .row { flex-wrap: wrap; gap: 6px; }
+@media (max-width: 760px) {
+  .fwband { gap: 6px; }
+  .fwband > .box { font-size: 11px; padding: 8px; }
+  .fwband > .box > label { font-size: 11px; }
+}
+
+.fwband > section { align-self: start; }
+.fwband .radar-meta { flex-wrap: wrap; }
+.fwband .update-box .radar-actions { flex-wrap: wrap; }

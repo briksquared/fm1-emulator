@@ -57,6 +57,20 @@ jobs:
           FM1_SELFTEST: boot
           FM1_SELFTEST_FW: aurora
           FM1_SOFTWARE_RENDERING: "1"
+      - name: Boot the SMK-37 page in the full app (Windows and macOS)
+        if: matrix.os != 'ubuntu-latest'
+        run: npm start
+        env:
+          FM1_SELFTEST: smk
+          FM1_SELFTEST_PAGE: smk37
+          FM1_SOFTWARE_RENDERING: "1"
+      - name: Boot the SMK-37 page in the full app (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: xvfb-run -a npm start -- --no-sandbox
+        env:
+          FM1_SELFTEST: smk
+          FM1_SELFTEST_PAGE: smk37
+          FM1_SOFTWARE_RENDERING: "1"
       # electron-builder only builds here (--publish never); the release step below uploads
       # everything once, so assets are not uploaded twice under different names.
       - name: Build
@@ -68,6 +82,10 @@ jobs:
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
+          # Short retention: these artifacts exist only to feed the publish job.
+          # The default 90 days x 3 OS builds is what exhausted the Actions
+          # storage quota and broke the December release runs.
+          retention-days: 14
           name: fm1-emulator-${{ matrix.os }}
           path: |
             dist/*.exe
@@ -92,6 +110,8 @@ jobs:
       - name: Attach to release
         uses: softprops/action-gh-release@v2
         with:
-          draft: true
+          # NOT a draft: the in-app updater ignores draft releases, so a draft
+          # here would make the tagged release invisible to users.
+          draft: false
           files: release-assets/**
           fail_on_unmatched_files: true

@@ -10,6 +10,32 @@ const idOf = (entry) => entry?.sourceId ?? entry?.hub ?? null;
 const OPEN_LICENSE = /^(?:GPL-|LGPL-|AGPL-|MPL-|Apache-|BSD-|MIT$|ISC$)/;
 const ID = /^[a-z0-9][a-z0-9._-]{0,79}$/i;
 const HASH = /^[a-f0-9]{64}$/i;
+// The hub catalog tags every package with the devices it runs on. A page must only ever
+// surface finds for its own device: FM-1 finds on the FM-1 page, SMK-37 finds on the SMK page.
+// Entries with no device list are original FM-1 packages (the hub's first scope).
+const DEVICE_IDS = { fm1: ["m-vave-fm-1"], smk37: ["m-vave-smk-37", "m-vave-smk-37-pro", "m-vave-smk-37-elite"] };
+export function pageDevice() {
+  try { return (typeof document !== "undefined" && document.documentElement?.dataset?.device) || "fm1"; }
+  catch { return "fm1"; }
+}
+function entryDevices(entry) {
+  return Array.isArray(entry?.devices) && entry.devices.length ? entry.devices : ["m-vave-fm-1"];
+}
+// Package identity gate, per device. FM-1 packages carry an "FM-1_<n>" product string;
+// native SMK-37 builds carry "SMK-37 <model>_<n>" (decoded from a real SMK package:
+// "SMK-37 Pro_900"). Cross-device builds keep their FM-1 identity, so the SMK page
+// accepts both; the FM-1 page accepts only FM-1 identities.
+const PRODUCT_FOR = {
+  fm1: /^FM-1_\d+$/,
+  smk37: /^(?:FM-1_\d+|SMK-37[ A-Za-z]*_\d+)$/,
+};
+export function productOkFor(product, device) {
+  return (PRODUCT_FOR[device] || PRODUCT_FOR.fm1).test(product || "");
+}
+export function forDevice(entry, device) {
+  const want = DEVICE_IDS[device] || DEVICE_IDS.fm1;
+  return entryDevices(entry).some((d) => want.includes(d));
+}
 
 function githubSource(entry) {
   const source = entry.source || (entry.repo ? `https://github.com/${entry.repo}` : "");
@@ -33,9 +59,10 @@ function releasedOf(entry) {
   return "";
 }
 
-export function fromCatalog(entry) {
+export function fromCatalog(entry, device = pageDevice()) {
   if (!entry || !ID.test(entry.id || "") || !OPEN_LICENSE.test(entry.lic || "") || !HASH.test(entry.sha256 || "")) return null;
-  if (!/^FM-1_\d+$/.test(entry.product || "") || !/^fw\/[^/]+\.fwsc$/i.test(entry.pkg || "")) return null;
+  if (!productOkFor(entry.product, device) || !/^fw\/[^/]+\.fwsc$/i.test(entry.pkg || "")) return null;
+  if (!forDevice(entry, device)) return null;
   const repo = githubSource(entry);
   if (!repo) return null;
   return {
@@ -50,6 +77,7 @@ export function fromCatalog(entry) {
     package: new URL(entry.pkg, CATALOG_ORIGIN).href,
     repo,
     sourceId: entry.id,
+    devices: entryDevices(entry),
     sha256: entry.sha256.toLowerCase(),
     product: entry.product,
     remote: true,
@@ -59,11 +87,12 @@ export function fromCatalog(entry) {
 export const fromHub = fromCatalog;
 export { CATALOG_URL, CATALOG_ORIGIN };
 
-export function isSafeRemembered(entry) {
+export function isSafeRemembered(entry, device = pageDevice()) {
   return !!entry?.remote && ID.test(entry.id || "") && entry.sourceId === entry.id
     && OPEN_LICENSE.test(entry.license || "") && HASH.test(entry.sha256 || "")
-    && /^FM-1_\d+$/.test(entry.product || "") && !!githubSource({ source: entry.repo })
-    && catalogPackageUrl(entry.package);
+    && productOkFor(entry.product, device) && !!githubSource({ source: entry.repo })
+    && catalogPackageUrl(entry.package)
+    && forDevice(entry, device);
 }
 
 const newestFirst = (a, b) => String(b.released || "").localeCompare(String(a.released || "")) || a.name.localeCompare(b.name);
@@ -85,13 +114,13 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-export function mergeCatalog(bundled, remembered = []) {
+export function mergeCatalog(bundled, remembered = [], device = pageDevice()) {
   const firmwares = [...(bundled?.firmwares || [])];
   const slot = new Map();
   firmwares.forEach((entry, i) => { slot.set(entry.id, i); const key = idOf(entry); if (key && !slot.has(key)) slot.set(key, i); });
   const added = [];
   for (const entry of Array.isArray(remembered) ? remembered : []) {
-    if (!isSafeRemembered(entry)) continue;
+    if (!isSafeRemembered(entry, device)) continue;
     const at = slot.get(entry.sourceId);
     if (at === undefined) { added.push(entry); continue; }
     const own = firmwares[at];
@@ -113,7 +142,7 @@ function fingerprint(entry) { return `${entry.id}:${entry.sha256}`; }
 // Already-installed / already-remembered packages at the same hash are omitted — the radar
 // must not re-list the same finds every scan. Pass { includeKept: true } only for tests.
 export function classifyScan(result, previous = [], { includeKept = false } = {}) {
-  const prior = new Map((Array.isArray(previous) ? previous : []).filter(isSafeRemembered).map((e) => [e.id, e]));
+  const prior = new Map((Array.isArray(previous) ? previous : []).filter((e) => isSafeRemembered(e)).map((e) => [e.id, e]));
   const rows = [];
   const seen = new Set();
   for (const entry of result.fresh || []) {
@@ -152,7 +181,7 @@ export function classifyScan(result, previous = [], { includeKept = false } = {}
   return rows;
 }
 
-export async function scanCatalog(bundled, fetchFn = fetch, { timeoutMs = SCAN_TIMEOUT_MS, previous = [] } = {}) {
+export async function scanCatalog(bundled, fetchFn = fetch, { timeoutMs = SCAN_TIMEOUT_MS, previous = [], device = pageDevice() } = {}) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
   let live;
@@ -167,12 +196,14 @@ export async function scanCatalog(bundled, fetchFn = fetch, { timeoutMs = SCAN_T
   } finally { clearTimeout(timer); }
   if (!live || !Array.isArray(live.firmwares)) throw new Error("the firmware catalog's format was not recognised");
 
-  let closedLicense = 0, badShape = 0, noRepo = 0;
+  let closedLicense = 0, badShape = 0, noRepo = 0, liveForDevice = 0;
   const openRaw = [];
   for (const raw of live.firmwares) {
+    if (!forDevice(raw, device)) continue;
+    liveForDevice++;
     if (!raw || !ID.test(raw.id || "")) { badShape++; continue; }
     if (!OPEN_LICENSE.test(raw.lic || "")) { closedLicense++; continue; }
-    const entry = fromCatalog(raw);
+    const entry = fromCatalog(raw, device);
     if (!entry) {
       if (OPEN_LICENSE.test(raw.lic || "") && !githubSource(raw)) noRepo++;
       else badShape++;
@@ -186,7 +217,7 @@ export async function scanCatalog(bundled, fetchFn = fetch, { timeoutMs = SCAN_T
     if (seen.has(entry.id)) continue;
     seen.add(entry.id); listed.push(entry);
   }
-  if (!listed.length) throw new Error("no open-licensed FM-1 package in the firmware catalog could be read");
+  if (!listed.length) throw new Error(`no open-licensed ${device === "smk37" ? "SMK-37" : "FM-1"} package in the firmware catalog could be read`);
 
   const own = new Map();
   const baselines = new Map();
@@ -197,7 +228,7 @@ export async function scanCatalog(bundled, fetchFn = fetch, { timeoutMs = SCAN_T
     const sid = idOf(entry);
     if (sid) baselines.set(sid, entry);
   }
-  const prior = new Map((Array.isArray(previous) ? previous : []).filter(isSafeRemembered).map((e) => [e.id, e]));
+  const prior = new Map((Array.isArray(previous) ? previous : []).filter((e) => isSafeRemembered(e, device)).map((e) => [e.id, e]));
 
   const fresh = [], updated = [], same = [];
   for (const entry of listed) {
@@ -254,7 +285,7 @@ export async function scanCatalog(bundled, fetchFn = fetch, { timeoutMs = SCAN_T
 
   return {
     checked: listed.length,
-    liveTotal: live.firmwares.length,
+    liveTotal: liveForDevice,
     closedLicense,
     badShape,
     noRepo,

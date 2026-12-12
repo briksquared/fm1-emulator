@@ -239,7 +239,8 @@ function createWindow() {
   if (process.env.FM1_SELFTEST && process.env.FM1_SELFTEST_CLOCK) testParams.set("mhz", process.env.FM1_SELFTEST_CLOCK);
   if (process.env.FM1_SELFTEST && process.env.FM1_SELFTEST_JIT) testParams.set("jit", process.env.FM1_SELFTEST_JIT);
   const testQuery = testParams.size ? "?" + testParams : "";
-  win.loadURL("fm1://app/emulator/index.html" + testQuery).catch(error => {
+  const testPage = process.env.FM1_SELFTEST_PAGE === "smk37" ? "emulator/smk37/index.html" : "emulator/index.html";
+  win.loadURL("fm1://app/" + testPage + testQuery).catch(error => {
     desktopLog("initial-load-failed", String(error));
     showRecovery("The app could not open its local page.");
   });
@@ -341,6 +342,16 @@ function runSelfTest(win, mode) {
              return { inputs:[...midi.inputs.values()].map(p=>({name:p.name,state:p.state})),
                outputs:[...midi.outputs.values()].map(p=>({name:p.name,state:p.state})) }; }
              catch(error){ return {error:String(error)}; } })()`
+        : mode === "smk"
+        ? `(async()=>{ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+             for(let i=0;i<80;i++){ if(document.documentElement.dataset.device==='smk37'&&(document.getElementById('fw')?.options.length||0)>=1&&window.FM1) break; await sleep(200); }
+             const out={ device:document.documentElement.dataset.device, fwCount:document.getElementById('fw')?.options.length||0,
+               hasBand:!!document.querySelector('.fwband'), hasRadar:!!document.getElementById('firmware-radar-scan'),
+               notFound:/not found/i.test(document.body.innerText.slice(0,400)) };
+             const s=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start'); out.hasStart=!!s; s&&s.click();
+             for(let i=0;i<60&&!window.FM1?.running?.();i++) await sleep(250);
+             out.running=window.FM1?.running?.()===true; out.status=document.getElementById('status')?.textContent;
+             return out; })()`
         : `(async()=>{ const out={};
              const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
              // wait until the catalog select and the favorites API are ready (packaged first-run can be slow)
@@ -380,6 +391,8 @@ function runSelfTest(win, mode) {
           ? !res.error && Array.isArray(res.inputs) && Array.isArray(res.outputs)
         : mode === "layout"
           ? res.flashInLeft && res.saveInLeft && res.threeInaRow && !res.pageScrolls
+        : mode === "smk"
+          ? res.device === "smk37" && Number(res.fwCount) >= 1 && res.hasBand && res.hasRadar && res.hasStart && res.running && !res.notFound
           : Number(res.fwCount) > 1 && res.hasFavApi && res.hasGallery && res.hasLoader &&
             res.hasDeviceLab && res.hasRecovery && res.hasStart && res.running;
       if (!passed) {
@@ -496,8 +509,14 @@ if (!app.requestSingleInstanceLock()) {
   // Quiet startup check after the window has settled (matches private build cadence).
   setTimeout(() => updates.checkForUpdates({ log: desktopLog }).catch(() => {}), 15000);
   protocol.handle("fm1", async (req) => {
-    const u = new URL(req.url);
-    let p = decodeURIComponent(u.pathname || "/");
+    // Parse defensively: a malformed URL or percent-escape must be a clean 404,
+    // never a rejected handler promise (which hangs the request).
+    let u, p;
+    try {
+      u = new URL(req.url);
+      if (u.hostname !== "app") return new Response("not found", { status: 404 });
+      p = decodeURIComponent(u.pathname || "/");
+    } catch { return new Response("not found", { status: 404 }); }
     if (p === "/" || p === "") p = "/emulator/index.html";
     let file = path.normalize(path.join(ROOT, p));
     if (!isInsideRoot(file)) return new Response("forbidden", { status: 403 });

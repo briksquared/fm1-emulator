@@ -1,9 +1,13 @@
 // Firmware radar panel: scan → review → apply selected finds. Pending scans live in a
 // separate localStorage key until Apply, so a scan never silently changes the running list.
-import { scanCatalog, classifyScan, isSafeRemembered } from "./catalog-updates.js?v=6";
+import { scanCatalog, classifyScan, isSafeRemembered, pageDevice, forDevice } from "./catalog-updates.js?v=8";
 
-const PENDING_KEY = "fm1.firmware-radar.pending.v1";
-const LAST_KEY = "fm1.firmware-radar.last.v1";
+// Radar state is per device page: a pending FM-1 scan must never render on the SMK
+// page (and vice versa), and the two pages keep separate last-scan summaries.
+const DEVICE = pageDevice();
+const PENDING_KEY = `fm1.firmware-radar.pending.${DEVICE}.v1`;
+const LAST_KEY = `fm1.firmware-radar.last.${DEVICE}.v1`;
+const LEGACY_PENDING_KEY = "fm1.firmware-radar.pending.v1";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -79,6 +83,14 @@ export function wireRadar({
   if (!scan || !apply || !reset || !status || !list) return;
 
   let pending = readJson(PENDING_KEY, null);
+  if (!pending) {
+    // Adopt this device's rows from a pre-split shared pending scan, if one exists.
+    const legacy = readJson(LEGACY_PENDING_KEY, null);
+    if (Array.isArray(legacy?.rows)) {
+      const mine = legacy.rows.filter((r) => forDevice(r?.entry, DEVICE));
+      if (mine.length) { pending = { ...legacy, rows: mine }; writeJson(PENDING_KEY, pending); }
+    }
+  }
   let rows = Array.isArray(pending?.rows) ? pending.rows : [];
 
   const idle = () => {
@@ -99,6 +111,7 @@ export function wireRadar({
       chip(`${result.checked} open`, "ok"),
       chip(`${result.liveTotal} live`),
       result.closedLicense ? chip(`${result.closedLicense} closed skipped`, "warn") : "",
+      result.badShape ? chip(`${result.badShape} unreadable skipped`) : "",
       result.noRepo ? chip(`${result.noRepo} no-repo skipped`) : "",
       chip(`${result.newCount} new`, result.newCount ? "ok" : ""),
       chip(`${result.updateCount} updates`, result.updateCount ? "warn" : ""),
@@ -207,6 +220,7 @@ export function wireRadar({
         checked: result.checked,
         liveTotal: result.liveTotal,
         closedLicense: result.closedLicense,
+        badShape: result.badShape,
         newCount: result.newCount,
         updateCount: result.updateCount,
         kept: result.kept,

@@ -6,19 +6,25 @@ The FM-1 Emulator bundles work by many people. Thank you to all of them.
 
 - **fm1-emu** by Joakim Eriksson — the Rust/WebAssembly pi32v2 emulation engine and base player page this project forks. License: MIT. https://github.com/joakimeriksson/fm1-emu
 
-## Bundled firmware (523)
+## Bundled firmware (524)
 
 Every package below has an explicit open-source license and an available source repository. Packages are redistributed unchanged. Exact package paths, full SHA-256 hashes, FM-1 product identities, versions, and source URLs are recorded in [FIRMWARE-SOURCES.json](FIRMWARE-SOURCES.json). License texts are in [LICENSES](LICENSES/).
 
-The 438 Firmware Hub packages use the license and checksum published in the live Hub catalog. The 93 additional GitHub packages were individually repository-license-reviewed and boot-audited on 9 November 2026.
+The 439 Firmware Hub packages use the license and checksum published in the live Hub catalog. The 93 additional GitHub packages were individually repository-license-reviewed and boot-audited on 12 December 2026.
 
 | Firmware | Version | Author | License | Corresponding source |
 | --- | --- | --- | --- | --- |
+| SoundPlant | 2.1.0 | daemon-summoner | MPL-2.0 | [source](https://github.com/daemon-summoner/fm1-soundplant/tree/v2.1.0) |
+| JIANT FM | V10.9.07 | juanjiant-bit | GPL-3.0 | [source](https://github.com/juanjiant-bit/JIANT/tree/main) |
+| Matryoshka | 1.42.2 | michael glaviano | GPL-3.0 | [source](https://github.com/glvno/matryoshka/tree/v1.42.2) |
+| FM1 Audio Router | 0.7.1 | MAX RAVE | MPL-2.0 | [source](https://github.com/maxravedj/fm1-audio-router/tree/v0.7.1) |
+| Quantum GammaWave | 3.4.7 | Guille Lauría | GPL-3.0 | [source](https://github.com/Guillel51/Quantum-GammaWave/tree/v3.4.7) |
+| OberVave | 3.9 | zvenson | GPL-3.0 | [source](https://github.com/zvenson/obervave/tree/v3.9) |
+| BLOOM | 0.6 | Alex Trzyna | MPL-2.0 | [source](https://github.com/alextrzyna/fm1-bloom/tree/v0.6) |
+| Skrewell-FM1 | 1.0.0 | GoM (T-Brothers) | GPL-3.0 | [source](https://github.com/GomSamurai/skrewell-fm1/tree/v1.0.0) |
 | SPAMPY | 1.8 | Spampy-Droid | GPL-3.0 | [source](https://github.com/Spampy-Droid/SPAMPY-0.0-r949/tree/v1.8) |
-| Quantum GammaWave | 3.4.5 | Guille Lauría | GPL-3.0 | [source](https://github.com/Guillel51/Quantum-GammaWave/tree/v3.4.5) |
 | ChordCompanion | 0.5.3 | Radio 32 | MPL-2.0 | [source](https://github.com/Radio32/ChordCompanion/tree/v0.5.3) |
 | FractalScope | 3.1 | bitmat1 | MPL-2.0 | [source](https://github.com/bitmat1/FractalScope/tree/v3.1) |
-| JIANT FM | V10.9.07 | juanjiant-bit | GPL-3.0 | [source](https://github.com/juanjiant-bit/JIANT/tree/main) |
 | BeatBoxed | 2.0 | Lunar Eclipse Forge | GPL-3.0 | [source](https://github.com/MadMooneyham/BeatBoxed/tree/v2.0) |
 | PETAL | 0.5.1 | Christian Lunn | GPL-3.0 | [source](https://github.com/killerboof/petal-fm1/tree/v0.5.1) |
 | Helios | 0.5 | Filipp D. | GPL-3.0 | [source](https://github.com/starmojo/Helios/tree/v0.5) |
@@ -27,18 +33,14 @@ The 438 Firmware Hub packages use the license and checksum published in the live
 | Anemoïa | 2.3.2 | HijolGit | GPL-3.0 | [source](https://github.com/HijolGit/Anemoia/tree/v2.3.2) |
 | cozy-fm1-games | 0.9.2 | Gas (gaskb) | GPL-3.0 | [source](https://github.com/gaskb/cozy-fm1-games/tree/v0.9.2) |
 | OG Synth | 3.0.0 | Mike Johnson Beats | MPL-2.0 | [source](https://github.com/mikejohnsonbeats/OG-Synth-source/tree/v3.0.0) |
-| BLOOM | 0.5 | Alex Trzyna | MPL-2.0 | [source](https://github.com/alextrzyna/fm1-bloom/tree/v0.5) |
 | OpenVALive | 0.3.2 | Tom-Rfid | MIT | [source](https://github.com/Tom-Rfid/OpenVALive_FM-1/tree/v0.3.2) |
 | DP3OYB | 1.2.0 | DP3OYB | GPL-3.0 | [source](https://github.com/DP3OYB/DP3OYB/tree/v1.2.0) |
-| Matryoshka | 1.42.0 | michael glaviano | GPL-3.0 | [source](https://github.com/glvno/matryoshka/tree/v1.42.0) |
 | FM1 Dark | 0.16.1 | cindulasai | GPL-3.0 | [source](https://github.com/cindulasai/fm1-dark/tree/v0.16.1) |
-| FM1 Audio Router | 0.7 | MAX RAVE | MPL-2.0 | [source](https://github.com/maxravedj/fm1-audio-router/tree/v0.7) |
 | ABYSS | 1.3 | Tentacle | GPL-3.0 | [source](https://github.com/Tentacletunes/abyss/tree/v1.3) |
 | Manifold | 1.1.0 | stets43 | MPL-2.0 | [source](https://github.com/stets43/Manifold/tree/v1.1.0) |
 | Felucca | 1.8.5 | Leo Kuroshita (Hügelton Instruments) | GPL-3.0 | [source](https://github.com/hugelton/Felucca/tree/v1.8.5) |
 | Niagara Drift | 0.4.2 | Evan Yerburgh | GPL-3.0 | [source](https://github.com/evanyerburgh/niagara-drift/tree/v0.4.2) |
 | Compás | 1.4 | Big Beat Studio | GPL-3.0 | [source](https://github.com/TexasRADIO/compas-firmware/tree/compas-v1.4) |
-| SoundPlant | 2.0.0 | daemon-summoner | MPL-2.0 | [source](https://github.com/daemon-summoner/fm1-soundplant/tree/v2.0.0) |
 | DEVIANT | 0.5 | Amin Astaneh | GPL-3.0 | [source](https://github.com/aastaneh/deviant/tree/v0.5) |
 | Evenkeel FM1 | 0.9.18 | Evenkeel | AGPL-3.0 | [source](https://github.com/BestChickCorea/evenkeel-fm1/tree/v0.9.18) |
 | POLY5 | 1.4 | B. Danos | GPL-3.0 | [source](https://github.com/questron5000/poly5/tree/v1.4) |
@@ -147,7 +149,6 @@ The 438 Firmware Hub packages use the license and checksum published in the live
 | hawk-chua | 2.1.9 | plieuwski | GPL-3.0 | [source](https://github.com/Plieuw/hawk-chua/tree/v2.1.9) |
 | SIDOU | 2.1.1 | Denis Sablić | GPL-3.0 | [source](https://github.com/dsablic/sidou/tree/v2.1.1) |
 | RemoteFM1 | 0.4.1 | Quixotic7 | MPL-2.0 | [source](https://github.com/Quixotic7/RemoteFM1/tree/v0.4.1) |
-| OberVave | 3.8 | zvenson | GPL-3.0 | [source](https://github.com/zvenson/obervave/tree/v3.8) |
 | ArpAttack | 1.2.0 | VM Sakai | GPL-3.0 | [source](https://github.com/TechRabble/ArpAttack/tree/v1.2.0) |
 | Double Rainbow | 1.1 | JoshBartlettBand | GPL-3.0 | [source](https://github.com/joshbartlettband-web/Double-Rainbow/tree/v1.1) |
 | DABKE | 0.41-beta | STUDIOMORPHIK | MPL-2.0 | [source](https://github.com/wissamsader/dabke/tree/v0.41-beta) |

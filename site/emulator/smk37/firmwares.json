@@ -1,5 +1,5 @@
 {
-  "note": "SMK-37 (37-key M-VAVE keyboard) firmwares. Same JieLi chip and .fwsc format as the FM-1; the panel follows the package to the 37-key board. Community open-licensed builds only.",
+  "note": "Public, redistributable SMK-37 packages. Every package is SHA-256 and product-identity checked; `tracked` lists the SMK-37 builds the Firmware Hub follows that are not bundled (the Hub publishes no packages or hashes for them).",
   "default": "stallion-fm1",
   "firmwares": [
     {
@@ -8,11 +8,14 @@
       "version": "0.8.2",
       "kind": "synth",
       "author": "gaskb",
-      "license": "GNU General Public License v3.0",
+      "license": "GPL-3.0",
       "about": "Snake game firmware for M-VAVE FM-1 (built on Dinghy)",
       "package": "../fw/cozy-fm1-games-0.8.2-smk37-elite.fwsc",
       "repo": "https://github.com/gaskb/cozy-fm1-games",
-      "sourceId": null
+      "sourceId": null,
+      "sha256": "e990e12e62ae0c080ef6a53b4c85a9cc01b10ba0f5edef21cad67f9eb474a664",
+      "product": "SMK-37 Elite_0270082",
+      "fm1": "cozyfm1games"
     },
     {
       "id": "fmel-1",
@@ -20,11 +23,14 @@
       "version": "1.3",
       "kind": "synth",
       "author": "AntonioAltea",
-      "license": "GNU General Public License v3.0",
+      "license": "GPL-3.0",
       "about": "Personal Mellotron-style firmware for the M-VAVE FM-1: tape sounds colored with FX and lo-fi tape effects. Based on zvenson's dinghy repository.",
       "package": "../fw/mel-1.3-smk37-elite.fwsc",
       "repo": "https://github.com/AntonioAltea/fmel-1",
-      "sourceId": null
+      "sourceId": null,
+      "sha256": "0852dfe1acf8b1593e788acff9fff045cd9a021fe27dfe7e97ecf3a637cd06ed",
+      "product": "SMK-37 Elite_453",
+      "fm1": "fmel"
     },
     {
       "id": "juicy",
@@ -32,11 +38,14 @@
       "version": "0.1",
       "kind": "synth",
       "author": "DanielGilbert",
-      "license": "GNU General Public License v3.0",
+      "license": "GPL-3.0",
       "about": "A simple firmware for the M-VAVE FM1",
       "package": "../fw/juicy-0.1-smk37-elite.fwsc",
       "repo": "https://github.com/DanielGilbert/Juicy",
-      "sourceId": null
+      "sourceId": null,
+      "sha256": "f5d4a09e3f29fd6cfede4e09a74030a3a9ffea92754fe08117ff49c47ce52b1f",
+      "product": "SMK-37 Elite_8860001",
+      "fm1": "juicy"
     },
     {
       "id": "m-vance-2",
@@ -44,11 +53,14 @@
       "version": "3.2.0",
       "kind": "synth",
       "author": "bk40-home",
-      "license": "GNU General Public License v3.0",
+      "license": "GPL-3.0",
       "about": "Jt port for FM-1",
       "package": "../fw/jt80x0-3.2.0-smk37-elite.fwsc",
       "repo": "https://github.com/bk40-home/M-vance",
-      "sourceId": null
+      "sourceId": null,
+      "sha256": "a0f38c7095e1469403b6da674d91cf0ee9b0dde7a50c3e9a36abe92474a42b3a",
+      "product": "SMK-37 Elite_962",
+      "fm1": "mvance"
     },
     {
       "id": "p-vox",
@@ -56,11 +68,13 @@
       "version": "1.2",
       "kind": "synth",
       "author": "HanzVolt",
-      "license": "GNU General Public License v3.0",
-      "about": "P-Vox â€” Polivoks firmware for the M-VAVE FM-1 pocket synth by Hans Volt. Two generators, two-op-amp filter, Bass Support, sequencer, drum generator, effects on second core.",
+      "license": "GPL-3.0",
+      "about": "P-Vox — Polivoks firmware for the M-VAVE FM-1 pocket synth by Hans Volt. Two generators, two-op-amp filter, Bass Support, sequencer, drum generator, effects on second core.",
       "package": "../fw/Polivoks-SMK37-Elite-900-v1.2.fwsc",
       "repo": "https://github.com/HanzVolt/P-Vox",
-      "sourceId": null
+      "sourceId": null,
+      "sha256": "05c34f35411249644b6dcac9384bfc65b919d59d5621a6d586ae8bf0107e281f",
+      "product": "SMK-37 Elite_900"
     },
     {
       "id": "polly-smk37",
@@ -68,11 +82,14 @@
       "version": "beta",
       "kind": "synth",
       "author": "SergioBlaster",
-      "license": "GNU General Public License v3.0",
+      "license": "GPL-3.0",
       "about": "Polly (fm1-polly) para o M-VAVE SMK-37 Pro",
       "package": "../fw/polly-smk37.fwsc",
       "repo": "https://github.com/SergioBlaster/polly-smk37",
-      "sourceId": null
+      "sourceId": null,
+      "sha256": "5b22afbc74b0f95393bc2a05e853cff054e1e2a329d5c8d29a95ba987c76a9ac",
+      "product": "SMK-37 Pro_300",
+      "fm1": "polly"
     },
     {
       "id": "smktron",
@@ -80,11 +97,13 @@
       "version": "beta",
       "kind": "synth",
       "author": "4t59m4f784-creator",
-      "license": "GNU General Public License v3.0",
+      "license": "GPL-3.0",
       "about": "A lo-fi Mellotron for M-VAVE SMK-37 based on FMEL for FM1.",
       "package": "../fw/ap8-pro.fwsc",
       "repo": "https://github.com/4t59m4f784-creator/SMKTRON",
-      "sourceId": null
+      "sourceId": null,
+      "sha256": "7dd9edb2bb90809b8e952b463a587dbf2c26789879a74a448ad4362d0d1ab63f",
+      "product": "SMK-37 Pro_453"
     },
     {
       "id": "stallion-fm1",
@@ -92,11 +111,328 @@
       "version": "1.3",
       "kind": "synth",
       "author": "EberonLtd",
-      "license": "GNU General Public License v3.0",
+      "license": "GPL-3.0",
       "about": "Stallion: synthesizer firmware for the M-VAVE FM-1 and SMK-37 Pro, grown out of Clipper, SLOOP and Felucca. GPL-3.0.",
       "package": "../fw/clipper-pro-1.3.fwsc",
       "repo": "https://github.com/EberonLtd/stallion-fm1",
-      "sourceId": null
+      "sourceId": null,
+      "sha256": "f8b539209d8650a2be3bb896e4565749119d7ee75602dab281d667599cabbb86",
+      "product": "SMK-37 Pro_900",
+      "fm1": "stallion"
+    }
+  ],
+  "tracked": [
+    {
+      "id": "aisling-smk",
+      "version": "1.9",
+      "released": "2026-12-11T00:00:00Z",
+      "about": "AISLING on the SMK-37 Elite: a generative Irish ambient instrument. Harps in a jig's threes and a flute over a drone; eight pieces play themselves for ever. Keys play the flute, pads sixteen effects, faders the mix. New in 1.8: new screens, and a controller mode for RUN4. Only tested on the Elite.",
+      "install": "https://aisling.stephen8n.com/smk37/docs/#s11",
+      "guide": "https://github.com/stephencummins/smk37-aisling/blob/main/docs/SMK37.md"
+    },
+    {
+      "id": "amb",
+      "version": "1.1",
+      "released": "2026-10-13T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "b3organ-smk",
+      "version": "0.7.4",
+      "released": "2026-12-03T00:00:00Z",
+      "about": "The same B3 tonewheel organ on the SMK-37 (Pro, Elite and MKE-P37): the pads push and pull the drawbars of the upper and lower manual, the faders set the 1' and the equalizer, the mod wheel the Leslie (slow, stop, fast), K7 the swell, K8 the volume. All 110 setBfree programs and the web editor…",
+      "install": "https://github.com/R-Jeb/setBfree-fm1/blob/main/README_SMK37.md#install",
+      "guide": "https://github.com/R-Jeb/setBfree-fm1/blob/main/README_SMK37.md#the-controls"
+    },
+    {
+      "id": "choralroot",
+      "version": "0.24-beta3",
+      "released": "2026-10-16T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "dub",
+      "version": "1.0.0",
+      "released": "2026-10-16T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "duell-smk",
+      "version": "1.5.6",
+      "released": "2026-12-07T00:00:00Z",
+      "about": "DUELL on the SMK-37: two complete parts on one screen, KNOB 1 to 4 for part 1 and KNOB 5 to 8 for part 2. The faders set each part's level and morph, the 16 pads play PERFORM effects, and the keys split between the parts. One build for each model: Pro, Elite and MKE-P37.",
+      "install": "https://oscillr.github.io/DUELL/install/",
+      "guide": "https://oscillr.github.io/DUELL/cheatsheet/smk37/"
+    },
+    {
+      "id": "erik37",
+      "version": "1.3",
+      "released": "2026-11-13T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "felucca-smk",
+      "version": "0.9.30",
+      "released": "2026-10-22T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "fmel",
+      "version": "0.1 beta",
+      "released": "2026-10-17T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "fmini-smk",
+      "version": "2.6.0",
+      "released": "2026-11-15T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "fomajam",
+      "version": "0.1.12",
+      "released": "2026-11-10T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "fomni37",
+      "version": "0.2",
+      "released": "2026-10-13T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "frasil-smk",
+      "version": "3.5",
+      "released": "2026-12-08T00:00:00Z",
+      "about": "FRASIL on the SMK-37: tap a key to latch a drone, a note or a chord in your key, into a big reverb with shimmer and freeze. GLINT's icy FM bells above, BASS below, LEAD for melodies. Tested on the Elite; the Pro and MKE-P37 packages are not tested yet. Back the keyboard up first.",
+      "install": "https://frasilsynth.com/guide/install/?device=smk37",
+      "guide": "https://frasilsynth.com/guide/smk37/?device=smk37"
+    },
+    {
+      "id": "frodhes",
+      "version": "0.9.18",
+      "released": "2026-12-10T00:00:00Z",
+      "about": "The same physically modelled electric pianos, vibraphone and marimba for the SMK-37 (Pro, Elite and MKE-P37). No samples. Effects, an arpeggiator, a sequencer, scales and presets.",
+      "install": "https://leonardomirabal.github.io/frodhes/#install",
+      "guide": "https://github.com/leonardoMirabal/frodhes/blob/main/docs/SMK37.md"
+    },
+    {
+      "id": "ghoulbox",
+      "version": "2.1",
+      "released": "2026-10-17T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "infekt-smk",
+      "version": "1.0.4",
+      "released": "2026-12-03T00:00:00Z",
+      "about": "J0KERPACK's InfeKt-FM1 virtual analog synth, ported to the M-VAVE SMK-37 Elite. Play Virus-compatible patches, layer or split two of them across the keys, save complete sounds to the 16 pads and edit, back up or load patches over USB in the browser.",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "ketch",
+      "version": "0.1",
+      "released": "2026-10-17T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "livenperf",
+      "version": "1.0.1",
+      "released": "2026-12-11T00:00:00Z",
+      "about": "The same firmware on the SMK-37 Pro and Elite: pads for songs, sounds and stage gestures (pressure deepens PUNCH), two banks of assignable faders, key velocity, and a footswitch for the next song.",
+      "install": "https://livenperf.jimmhy.band/install/",
+      "guide": "https://livenperf.jimmhy.band/"
+    },
+    {
+      "id": "makkuro37",
+      "version": "0.3",
+      "released": "2026-10-17T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "maku37",
+      "version": "0.1",
+      "released": "2026-10-17T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "melodee",
+      "version": "1.4.5",
+      "released": "2026-10-23T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "mewcoder-smk",
+      "version": "0.2.1",
+      "released": "2026-11-23T00:00:00Z",
+      "about": "SLOOP's four-track groovebox on the SMK-37, in three builds. Mewcoder turns track 3 into a 20-channel vocoder after the Sennheiser VSM201, with two routed USB audio inputs. Mewcoder + Harmoniser adds three harmony voices after the Eventide H949. Multichannel sends six USB audio stems to your DAW.",
+      "install": "https://milomeowzers.github.io/mewcoder-smk37/",
+      "guide": "https://github.com/MiloMeowzers/mewcoder-smk37/blob/mewcoder/VOCODER.md"
+    },
+    {
+      "id": "minimaestro-smk",
+      "version": "0.5-r2",
+      "released": "2026-11-30T00:00:00Z",
+      "about": "A piano tutor for the SMK-37 Elite. Learn 16 tunes one phrase at a time. Follow the highlighted key on screen, play by ear, or tap any key to set the rhythm. Four modes, adjustable tempo, English and French.",
+      "install": "https://github.com/Silveran/mini-maestro#install-on-the-smk-37-elite",
+      "guide": "https://github.com/Silveran/mini-maestro#play-your-first-tune"
+    },
+    {
+      "id": "mvsynth2",
+      "version": "1.6",
+      "released": "2026-11-26T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "obervave",
+      "version": "3.9",
+      "released": "2026-12-12T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "openvalive-smk",
+      "version": "0.3.2",
+      "released": "2026-12-11T00:00:00Z",
+      "about": "A live-first instrument for the SMK-37: four synth tracks with their own loops, Capture, undo, scenes and Morph, pressure pads for perform effects, faders and wheels you can assign, and MIDI out to a drum machine.",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "orbit",
+      "version": "0.7.0",
+      "released": "2026-10-17T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "orgigs-smk",
+      "version": "1.5",
+      "released": "2026-11-25T00:00:00Z",
+      "about": "",
+      "install": "https://orgelbobo.github.io/orgigs/install/",
+      "guide": "https://orgelbobo.github.io/orgigs/docs/OrGigs_Elite_Manual.pdf"
+    },
+    {
+      "id": "polly",
+      "version": "0.4.1",
+      "released": "2026-10-17T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "pvox-smk",
+      "version": "1.3q-smk37-900",
+      "released": "2026-12-03T00:00:00Z",
+      "about": "P-Vox on the SMK-37 Elite, with 37 velocity keys, a 64-step sequencer, ADSR amp envelope with its drawing and a live scope, and cutoff glide. Knobs now take over from the faders for cutoff, resonance and the amp envelope. The new 80s-style flash page, Polivoks-Flash-SMK37-Elite-900-v1.3q.html on…",
+      "install": "https://github.com/HanzVolt/P-Vox/releases/download/v1.3q-smk37-900/Polivoks-Flash-SMK37-Elite-900-v1.3q.html",
+      "guide": "https://raw.githubusercontent.com/HanzVolt/P-Vox/main/docs/P-Vox_User_Manual.pdf"
+    },
+    {
+      "id": "rainbow37",
+      "version": "0.2",
+      "released": "2026-10-17T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "skiff",
+      "version": "2.7.2",
+      "released": "2026-11-25T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "smksynth",
+      "version": "1.4.3",
+      "released": "2026-12-06T00:00:00Z",
+      "about": "A four-part performance synth with OberVave analog modeling and JIANT DRUM-X. Layer or split sounds, sequence 16 patterns, and transpose Endless phrases live. Play supersaw leads and use USB, TRS, Bluetooth or direct Wi-Fi MIDI for external instruments.",
+      "install": "https://4t59m4f784-creator.github.io/SMKSYNTH/install/",
+      "guide": "https://github.com/4t59m4f784-creator/SMKSYNTH/releases/download/v1.4.1/SMKSYNTH-1.4.1-Manual-EN.pdf"
+    },
+    {
+      "id": "snoop37",
+      "version": "2.8.5",
+      "released": "2026-11-13T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "speak37",
+      "version": "1.0",
+      "released": "2026-10-17T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "vector37",
+      "version": "0.3.2",
+      "released": "2026-10-23T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "winamp",
+      "version": "0.1",
+      "released": "2026-10-17T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "x0x37",
+      "version": "0.2",
+      "released": "2026-10-13T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
+    },
+    {
+      "id": "zen",
+      "version": "1.0.2",
+      "released": "2026-10-18T00:00:00Z",
+      "about": "",
+      "install": "",
+      "guide": ""
     }
   ]
 }

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -64,11 +64,34 @@ for (const entry of entries) {
 // its packages live in the same site/fw pool and are listed there, so they
 // count as listed packages for the set check below.
 const smk37 = json("site/emulator/smk37/firmwares.json");
-for (const entry of smk37.firmwares) {
-  const file = resolve(emulator, entry.package);
-  assert.ok(inside(site, file), `${entry.id}: SMK37 package remains inside site`);
-  assert.ok(existsSync(file), `${entry.id}: SMK37 package exists`);
-  files.add(file.toLowerCase());
+{
+  const productOfAny = bytes => {
+    let product = "";
+    for (let i = 0; i < 20; i++) {
+      const marker = bytes[i * 48 + 47];
+      if (marker !== 0x7d) product += String.fromCharCode((marker - i - 1) & 255);
+    }
+    return product;
+  };
+  const smkIds = new Set(), smkHashes = new Set();
+  assert.ok(smk37.firmwares.some(entry => entry.id === smk37.default), "SMK37 default firmware exists");
+  for (const entry of smk37.firmwares) {
+    assert.ok(!smkIds.has(entry.id), `unique SMK37 id: ${entry.id}`);
+    assert.ok(!smkHashes.has(entry.sha256), `unique SMK37 package bytes: ${entry.id}`);
+    assert.match(entry.license, /^(?:GPL-|LGPL-|AGPL-|MPL-|Apache-|BSD-|MIT$|ISC$)/, `${entry.id}: SMK37 open license (SPDX)`);
+    assert.match(entry.repo, /^https:\/\/github\.com\//, `${entry.id}: SMK37 source repository`);
+    assert.match(entry.sha256 || "", /^[a-f0-9]{64}$/, `${entry.id}: SMK37 SHA-256 recorded`);
+    const file = resolve(emulator, entry.package);
+    assert.ok(inside(site, file), `${entry.id}: SMK37 package remains inside site`);
+    assert.ok(existsSync(file), `${entry.id}: SMK37 package exists`);
+    const bytes = readFileSync(file);
+    assert.equal(sha256(bytes), entry.sha256, `${entry.id}: SMK37 SHA-256`);
+    assert.equal(productOfAny(bytes), entry.product, `${entry.id}: SMK37 product identity`);
+    assert.match(entry.product || "", /^(?:FM-1_\d+|SMK-37[ A-Za-z]*_\d+)$/, `${entry.id}: SMK37 product shape`);
+    smkIds.add(entry.id);
+    smkHashes.add(entry.sha256);
+    files.add(file.toLowerCase());
+  }
 }
 
 const diskPackages = [];
@@ -177,7 +200,10 @@ const liveExample = {
   sha256: "a".repeat(64), product: "FM-1_123", source: "https://github.com/example/test-open/tree/v2.0",
 };
 assert.equal(fromHub({ ...liveExample, lic: "" }), null, "scanner rejects a missing license");
-assert.equal(fromHub({ ...liveExample, product: "SMK-37_123" }), null, "scanner rejects a wrong-device product");
+assert.equal(fromHub({ ...liveExample, product: "SMK-37 Pro_900", devices: ["m-vave-smk-37-pro"] }), null, "scanner rejects a native SMK product on the FM-1 page");
+assert.equal(fromHub({ ...liveExample, devices: ["m-vave-smk-37-pro"] }), null, "scanner keeps SMK-only finds off the FM-1 page");
+assert.equal(fromHub({ ...liveExample, id: "test-smk", product: "SMK-37 Pro_900", devices: ["m-vave-smk-37-pro"] }, "smk37")?.product, "SMK-37 Pro_900", "scanner accepts a native SMK package on the SMK page");
+assert.equal(fromHub({ ...liveExample, devices: ["m-vave-fm-1", "m-vave-smk-37-elite"] }, "smk37")?.id, "test-open", "scanner accepts a cross-device FM-1 build on the SMK page");
 const converted = fromHub(liveExample);
 assert.equal(converted.package, "https://thefirmwarehub.com/fw/test-open-2.0.fwsc", "scanner creates a pinned Hub URL");
 const merged = mergeCatalog({ default: "felucca", firmwares: [felucca] }, [converted, { ...converted, id: "bad", package: "https://evil.example/fw/bad.fwsc" }]);
@@ -230,8 +256,45 @@ assert.match(sessionTests.stdout, /session-play tests: \d+ passed/, "session-pla
 assert.ok(existsSync(resolve(emulator, "session-play.js")), "session-play module is shipped");
 
 const readme = text("README.md");
-assert.match(readme, new RegExp(`\\b${entries.length}\\b`), "README firmware count");
+{
+  const claims = [...readme.matchAll(/(\d+) open-license firmwares built in/g), ...readme.matchAll(/(\d+) packages, newest first/g)];
+  assert.ok(claims.length >= 2 && claims.every(m => Number(m[1]) === entries.length), "README firmware count");
+}
 assert.match(text("THIRD-PARTY.md"), new RegExp(`Bundled firmware \\(${entries.length}\\)`), "third-party count");
 assert.ok(packageJson.build.files.includes("FIRMWARE-SOURCES.json"), "source manifest included in packaged app");
 assert.ok(packageJson.build.files.includes("LICENSES/**/*"), "third-party license texts included in packaged app");
+// Link/nav guard: every internal page or asset referenced by the shipped pages must
+// exist in site/ - a directory reference resolves to its index.html, exactly like a web
+// server (and like the desktop app's fm1: protocol handler). This is the check that
+// catches the desktop "SMK-37 not found" class of bug before it ships.
+{
+  const pages = ["index.html", "emulator/index.html", "emulator/smk37/index.html", "emulator/fm1-sid/index.html"];
+  const refs = new Set();
+  for (const page of pages) {
+    const html = readFileSync(resolve(site, page), "utf8");
+    const pageDir = page.includes("/") ? page.slice(0, page.lastIndexOf("/") + 1) : "";
+    const baseM = html.match(/<base\s+href="([^"]+)"/i);
+    const baseDir = baseM ? new URL(baseM[1], `http://x/${page}`).pathname.slice(1) : pageDir;
+    for (const m of html.matchAll(/(?:href|src)="([^"]+)"/gi)) {
+      let ref = m[1].trim();
+      if (!ref || ref.startsWith("#") || /^(https?:|data:|mailto:|blob:)/i.test(ref)) continue;
+      ref = ref.split(/[?#]/)[0];
+      if (!ref) continue;
+      refs.add(ref.startsWith("/") ? ref.slice(1) : baseDir + ref);
+    }
+  }
+  // Runtime fetches the pages make on load (catalogs, revision pin, wasm, data JSON).
+  for (const extra of ["emulator/firmwares.json", "emulator/smk37/firmwares.json",
+    "emulator/catalog-revision.txt", "emulator/fm1_web.wasm", "emulator/banks.json",
+    "emulator/classify.json", "emulator/boot-health.json"]) refs.add(extra);
+  const missing = [];
+  for (const ref of refs) {
+    let file = resolve(site, decodeURIComponent(ref));
+    try { if (statSync(file).isDirectory()) file = resolve(file, "index.html"); } catch { /* missing: reported below */ }
+    if (!inside(site, file) || !existsSync(file)) missing.push(ref);
+  }
+  assert.deepEqual(missing, [], `site link/nav check - referenced but missing from site/: ${missing.join(", ")}`);
+  console.log(`link/nav check: ${refs.size} internal references resolve in site/`);
+}
+
 console.log(`PASS: ${entries.length} unique, open-license FM-1 packages; hashes, identities, order, source manifest, patch, and resource loader verified.`);

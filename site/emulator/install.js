@@ -88,7 +88,7 @@ function build(side) {
     .fi-links a{color:var(--amber-ink, var(--amber))!important}
     .fi-recovery{border-top:1px solid var(--line);background:rgba(0,0,0,.14)}
     .install-box{overflow:visible}
-    .side.bar .fi-recovery[open]{position:fixed;left:50%;top:6%;transform:translateX(-50%);width:min(1100px,96vw);max-height:88vh;overflow:auto;z-index:96;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+    .side.bar .fi-recovery[open]{position:fixed;left:50%;top:6%;transform:translateX(-50%);width:min(1100px,96vw);max-width:96vw;max-height:88vh;overflow:auto;z-index:96;box-shadow:0 24px 60px rgba(0,0,0,.6)}
     .fi-recovery[open]{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.5);padding:4px 14px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px}
     .fi-recovery[open]>summary{grid-column:1/-1}
     .fi-recovery[open]>.fi-recov-grid{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -617,6 +617,22 @@ function build(side) {
   const rollbackBtn = box.querySelector("#inst-rollback");
   const rollbackTop = box.querySelector("#inst-rollback-top");
   const recoveryEl = box.querySelector("#inst-recovery");
+  // v1.1.6: the open Recovery sheet tracks the module-grid (.player) width instead of
+  // sitting at a fixed 1100px — it spans the grid at the default window and grows with
+  // the grid when the window is maximized. The stylesheet keeps the 1100px width as the
+  // no-JS fallback and the 96vw cap for narrow windows.
+  const fitRecovery = () => {
+    if (!recoveryEl) return;
+    if (!recoveryEl.open) { recoveryEl.style.width = ""; recoveryEl.style.maxWidth = ""; return; }
+    const grid = document.querySelector(".player") || document.querySelector(".deck");
+    const w = grid ? Math.round(grid.getBoundingClientRect().width) : 0;
+    recoveryEl.style.width = w > 0 ? `${w}px` : "";
+    recoveryEl.style.maxWidth = w > 0 ? `${w}px` : ""; // the stylesheet's 96vw cap would otherwise clip wide grids
+  };
+  if (recoveryEl) {
+    recoveryEl.addEventListener("toggle", fitRecovery);
+    window.addEventListener("resize", fitRecovery);
+  }
   const resume2Btn = box.querySelector("#inst-resume2");
   function showPending() {
     const p = pendingRecovery(journal.read());

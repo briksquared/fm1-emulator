@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.1.6 — 2026-12-12 (unreleased)
+
+- SMK-37 library grows from 18 to 46 bundled packages: 28 more open-license firmwares
+  (X0X, FoMni, MAKU, Rainbow mode, GHOULBOX, ChoralRoot, ORBIT, AMB-1, winampFM, DUB-1,
+  Melodee, Frodhes, ZEN-1, OberVave, SLOOP Multichannel, Big Beat Studio BB-37, AISLING,
+  FRASIL, OrGigs, OpenVALive, B3 Organ, Mini Maestro, InfeKt, LiveNPerf, M-Vsynth2,
+  SMKSYNTH, FoMJam, FMini-1), each SHA-256-pinned in ci/manual-smk37.json and
+  product-identity checked like the first ten. Saadet was reviewed and held back: its
+  package bundles vendor factory patch SysEx under separate terms. Four hunts found no
+  SMK-37 package to bundle (Felucca SMK, SLOOP Pro, JIANT FM, Rhythmer — their upstream
+  releases ship FM-1 builds or no .fwsc at all).
+- Every SMK-37 package is now boot-checked (ci/audit-smk37.mjs plays keys and MIDI
+  notes into the emulator core, since these are keyboard instruments): 36 ok, 9 silent,
+  1 error (InfeKt's SMK build is refused by the core at boot). Results live in
+  boot-health.json and show as warn labels in the gallery — nothing was removed for
+  failing, per the standing label-don't-pull rule.
+- SMK-37 piano roll: a collapsible piano roll under the plugin bay, spanning the bay's
+  width (Brik's spec; the one sanctioned under-deck panel, summoned by its toggle).
+  Draw notes with the mouse, play them back through the page's MIDI path — the emulator
+  and a connected real SMK-37 hear the same notes — and arm Rec to capture what you
+  play on the keys into the loop. Notes persist between visits.
+- Recovery sheet width: the sheet now measures and tracks the module-grid (.player)
+  width at every window size instead of sitting at a fixed 1100px — measured equal to
+  the grid at 1153px (1102px) and 1600px (1549px) windows.
+
 ## 1.1.5 — 2026-12-11 (unreleased)
 
 - Layout correction: both pages use the original FM-1 sidebar layout — machine in the center,

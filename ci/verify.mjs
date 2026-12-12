@@ -261,6 +261,10 @@ assert.match(updaterTests.stdout, /updater tests: \d+ passed/, "updater unit tes
 const themeTests = spawnSync(process.execPath, [resolve(root, "ci/theme-tests.mjs")], { encoding: "utf8" });
 assert.equal(themeTests.status, 0, `theme unit tests failed:\n${themeTests.stdout}\n${themeTests.stderr}`);
 assert.match(themeTests.stdout, /theme tests: \d+ looks readable/, "theme unit tests report a pass count");
+const rollTests = spawnSync(process.execPath, [resolve(root, "ci/pianoroll-tests.mjs")], { encoding: "utf8" });
+assert.equal(rollTests.status, 0, `pianoroll unit tests failed:\n${rollTests.stdout}\n${rollTests.stderr}`);
+assert.match(rollTests.stdout, /PASS: \d+ pianoroll tests/, "pianoroll unit tests report a pass count");
+assert.ok(existsSync(resolve(emulator, "pianoroll.js")), "piano roll module is shipped");
 
 // E3 regression guard: a bare .filter(isSafeRemembered) hands the filter the array index as its
 // device argument and silently drops native SMK-37 finds. The device must be passed explicitly.

@@ -1,13 +1,14 @@
 {
   "note": "Headless boot check per firmware, used by the gallery. \"ok\" means the firmware booted in the emulator core, produced audio and lit the screen during a ~0.5s render. It is not a functional test of the firmware. Run 2026-12-11 on the release core; firmwares without an entry have not been boot-checked yet.",
-  "checked": "2026-12-11",
+  "checked": "2026-12-12",
   "core": "8654924abb39f4fb",
   "seconds": 0.5,
   "clock": 100,
   "counts": {
-    "ok": 267,
+    "ok": 302,
     "blank": 13,
-    "silent": 6
+    "silent": 14,
+    "error": 1
   },
   "entries": {
     "spampy": {
@@ -886,6 +887,138 @@
     },
     "fm1doom": {
       "status": "ok"
+    },
+    "cozy-fm1-games": {
+      "status": "ok"
+    },
+    "fmel-1": {
+      "status": "ok"
+    },
+    "m-vance-2": {
+      "status": "ok"
+    },
+    "p-vox": {
+      "status": "ok"
+    },
+    "polly-smk37": {
+      "status": "ok"
+    },
+    "smktron": {
+      "status": "ok"
+    },
+    "stallion-fm1": {
+      "status": "ok"
+    },
+    "snoop37": {
+      "status": "ok"
+    },
+    "makkuro37": {
+      "status": "ok"
+    },
+    "speak37": {
+      "status": "ok"
+    },
+    "erik37": {
+      "status": "ok"
+    },
+    "mewcoder": {
+      "status": "ok"
+    },
+    "skiff-smk37": {
+      "status": "ok"
+    },
+    "artihive-smk37": {
+      "status": "silent"
+    },
+    "x0x-smk37": {
+      "status": "silent"
+    },
+    "duell-smk37": {
+      "status": "silent"
+    },
+    "fomni-smk37": {
+      "status": "ok"
+    },
+    "maku-smk37": {
+      "status": "ok"
+    },
+    "rainbow-smk37": {
+      "status": "ok"
+    },
+    "choralroot-smk37": {
+      "status": "silent"
+    },
+    "ghoulbox-smk37": {
+      "status": "ok"
+    },
+    "orbit-smk37": {
+      "status": "ok"
+    },
+    "winampfm-smk37": {
+      "status": "ok"
+    },
+    "amb-1-smk37": {
+      "status": "ok"
+    },
+    "dub-1-smk37": {
+      "status": "ok"
+    },
+    "melodee-smk37": {
+      "status": "silent"
+    },
+    "picovave-smk37": {
+      "status": "silent"
+    },
+    "zen-1-smk37": {
+      "status": "ok"
+    },
+    "frodhes-smk37": {
+      "status": "ok"
+    },
+    "obervave-smk37": {
+      "status": "ok"
+    },
+    "sloop-multichannel-smk37": {
+      "status": "ok"
+    },
+    "aisling-smk37": {
+      "status": "ok"
+    },
+    "big-beat-studio-bb-37": {
+      "status": "ok"
+    },
+    "frasil-smk37": {
+      "status": "ok"
+    },
+    "orgigs-smk37": {
+      "status": "silent"
+    },
+    "openvalive-smk37": {
+      "status": "ok"
+    },
+    "infekt-smk37": {
+      "status": "error"
+    },
+    "b3-organ-smk37": {
+      "status": "ok"
+    },
+    "mini-maestro": {
+      "status": "ok"
+    },
+    "livenperf": {
+      "status": "ok"
+    },
+    "smksynth": {
+      "status": "ok"
+    },
+    "m-vsynth2": {
+      "status": "ok"
+    },
+    "fomajam-smk37": {
+      "status": "ok"
+    },
+    "fmini-1-smk37": {
+      "status": "silent"
     }
   }
 }

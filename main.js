@@ -499,9 +499,16 @@ if (!app.requestSingleInstanceLock()) {
     const u = new URL(req.url);
     let p = decodeURIComponent(u.pathname || "/");
     if (p === "/" || p === "") p = "/emulator/index.html";
-    const file = path.normalize(path.join(ROOT, p));
+    let file = path.normalize(path.join(ROOT, p));
     if (!isInsideRoot(file)) return new Response("forbidden", { status: 403 });
     try {
+      // Directory URLs (e.g. the nav link to "smk37/") serve their index.html,
+      // like a web server does - readFile on a directory would 404.
+      try {
+        const st = await fs.promises.stat(file);
+        if (st.isDirectory()) file = path.join(file, "index.html");
+      } catch { /* stat failure falls through to the readFile 404 below */ }
+      if (!isInsideRoot(file)) return new Response("forbidden", { status: 403 });
       const data = await fs.promises.readFile(file);
       const ext = path.extname(file).toLowerCase();
       return new Response(data, { headers: { "content-type": MIME[ext] || "application/octet-stream", "cache-control": "no-cache" } });

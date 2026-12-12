@@ -5,10 +5,19 @@
 An offline desktop emulator for the **M-VAVE FM-1**. Run FM-1 firmware with no hardware:
 choose a firmware, press **Start**, and play with your keyboard, mouse, or a MIDI controller.
 
-[![Release](https://img.shields.io/github/v/release/briksquared/fm1-emulator?label=release)](https://github.com/briksquared/fm1-emulator/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/total?label=downloads)](https://github.com/briksquared/fm1-emulator/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-informational)
+[![Release](https://img.shields.io/github/v/release/briksquared/fm1-emulator?label=release&style=flat)](https://github.com/briksquared/fm1-emulator/releases/latest)
+[![Release date](https://img.shields.io/github/release-date/briksquared/fm1-emulator?style=flat)](https://github.com/briksquared/fm1-emulator/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/total?label=downloads&style=flat)](https://github.com/briksquared/fm1-emulator/releases)
+[![License](https://img.shields.io/github/license/briksquared/fm1-emulator?style=flat)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-informational?style=flat)
+[![Release build](https://img.shields.io/github/actions/workflow/status/briksquared/fm1-emulator/release.yml?label=release%20build&style=flat)](https://github.com/briksquared/fm1-emulator/actions/workflows/release.yml)
+[![Pages](https://img.shields.io/github/actions/workflow/status/briksquared/fm1-emulator/pages.yml?label=pages&style=flat)](https://github.com/briksquared/fm1-emulator/actions/workflows/pages.yml)
+[![Stars](https://img.shields.io/github/stars/briksquared/fm1-emulator?style=flat)](https://github.com/briksquared/fm1-emulator/stargazers)
+[![Forks](https://img.shields.io/github/forks/briksquared/fm1-emulator?style=flat)](https://github.com/briksquared/fm1-emulator/forks)
+[![Watchers](https://img.shields.io/github/watchers/briksquared/fm1-emulator?style=flat)](https://github.com/briksquared/fm1-emulator/watchers)
+[![Repo size](https://img.shields.io/github/repo-size/briksquared/fm1-emulator?style=flat)](https://github.com/briksquared/fm1-emulator)
+[![Last commit](https://img.shields.io/github/last-commit/briksquared/fm1-emulator?style=flat)](https://github.com/briksquared/fm1-emulator/commits/main)
+[![Open issues](https://img.shields.io/github/issues/briksquared/fm1-emulator?style=flat)](https://github.com/briksquared/fm1-emulator/issues)
 
 </div>
 
@@ -27,6 +36,15 @@ Get the latest build for your system from the [**Releases**](https://github.com/
 | **Windows** | `FM-1-Emulator-Setup-*.exe` (installer) or `*-portable.exe` (no install) |
 | **macOS** | `*-arm64.dmg` (Apple Silicon) · `*-x64.dmg` (Intel) |
 | **Linux** | `*.AppImage` or `*.deb` |
+
+**Downloads of the latest release, by file:**
+
+![Windows Setup downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.5/FM-1-Emulator-Setup-1.1.5.exe?label=Windows%20Setup&style=flat)
+![Windows Portable downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.5/FM-1-Emulator-1.1.5-portable.exe?label=Windows%20Portable&style=flat)
+![macOS Apple Silicon downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.5/FM-1-Emulator-1.1.5-arm64.dmg?label=macOS%20Apple%20Silicon&style=flat)
+![macOS Intel downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.5/FM-1-Emulator-1.1.5-x64.dmg?label=macOS%20Intel&style=flat)
+![Linux AppImage downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.5/FM-1-Emulator-1.1.5-x86_64.AppImage?label=Linux%20AppImage&style=flat)
+![Linux deb downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.5/FM-1-Emulator-1.1.5-amd64.deb?label=Linux%20.deb&style=flat)
 
 <p align="center">
   <img src="docs/hero.jpg?v=2026-12-11" alt="FM-1 Emulator — AURORA" width="760">

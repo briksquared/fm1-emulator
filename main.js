@@ -363,9 +363,16 @@ function runSelfTest(win, mode) {
              catch(error){ return {error:String(error)}; } })()`
         : mode === "smk"
         ? `(async()=>{ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-             for(let i=0;i<80;i++){ if(document.documentElement.dataset.device==='smk37'&&(document.getElementById('fw')?.options.length||0)>=1&&window.FM1) break; await sleep(200); }
+             for(let i=0;i<80;i++){ if(document.documentElement.dataset.device==='smk37'&&(document.getElementById('fw')?.options.length||0)>=1&&window.FM1&&document.querySelector('.side-right .future-install')) break; await sleep(200); }
+             const L=document.querySelector('.side-left'), R=document.querySelector('.side-right'), D=document.querySelector('.deck');
+             const lr=L?.getBoundingClientRect(), rr=R?.getBoundingClientRect(), dr=D?.getBoundingClientRect();
              const out={ device:document.documentElement.dataset.device, fwCount:document.getElementById('fw')?.options.length||0,
-               hasBand:!!document.querySelector('.fwband'), hasRadar:!!document.getElementById('firmware-radar-scan'),
+               noBand:!document.querySelector('.fwband'), hasLeftSidebar:!!L, hasRightSidebar:!!R,
+               fwInLeft:!!document.querySelector('.side-left #fw'), radarInLeft:!!document.querySelector('.side-left #firmware-radar-scan'),
+               installInRight:!!document.querySelector('.side-right .future-install'),
+               deckBetween:!!(lr&&rr&&dr&&lr.right<=dr.left+1&&dr.right<=rr.left+1),
+               geom:{ left:lr?Math.round(lr.width):0, deck:dr?Math.round(dr.width):0, right:rr?Math.round(rr.width):0 },
+               hasRadar:!!document.getElementById('firmware-radar-scan'),
                notFound:/not found/i.test(document.body.innerText.slice(0,400)) };
              const s=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Start'); out.hasStart=!!s; s&&s.click();
              for(let i=0;i<60&&!window.FM1?.running?.();i++) await sleep(250);
@@ -411,7 +418,7 @@ function runSelfTest(win, mode) {
         : mode === "layout"
           ? res.flashInLeft && res.saveInLeft && res.threeInaRow && !res.pageScrolls
         : mode === "smk"
-          ? res.device === "smk37" && Number(res.fwCount) >= 1 && res.hasBand && res.hasRadar && res.hasStart && res.running && !res.notFound
+          ? res.device === "smk37" && Number(res.fwCount) >= 1 && res.noBand && res.hasLeftSidebar && res.hasRightSidebar && res.fwInLeft && res.radarInLeft && res.installInRight && res.deckBetween && res.hasRadar && res.hasStart && res.running && !res.notFound
           : Number(res.fwCount) > 1 && res.hasFavApi && res.hasGallery && res.hasLoader &&
             res.hasDeviceLab && res.hasRecovery && res.hasStart && res.running;
       if (!passed) {

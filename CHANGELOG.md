@@ -14,6 +14,9 @@
 - Radar hardening: every internal remembered-find check now passes its device explicitly
   (classifyScan and scanOpenFirmwareUpdates take a device; no scanner call leans on the
   pageDevice() default), with a verify guard against regressions.
+- Release CI: the SMK-37 boot selftest now asserts the sidebar grammar (band absent, picker
+  and radar in the left sidebar, Install in the right sidebar, deck measured between the
+  sidebars) instead of the removed under-deck band; the deck boot check is unchanged.
 - Deferred (deep-review E14): the pages still load Google Fonts at runtime, so the app is
   not fully offline — offline it degrades to fallback fonts. Bundling the fonts / shipping
   a CSP for true offline behaviour is deferred past this release.

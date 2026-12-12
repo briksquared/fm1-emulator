@@ -12,9 +12,9 @@ import {
   sessionLive, markSessionLive, clearSession, hideStartForSession,
   mayEnsurePlaying, autostartFromParams,
 } from "./session-play.js?v=1";
-import { mergeCatalog, isSafeRemembered } from "./catalog-updates.js?v=8";
+import { mergeCatalog, isSafeRemembered } from "./catalog-updates.js?v=9";
 import { loadWindowsUsbPolicy, filterFirmwaresForPlatform, blockedOnWindows } from "./windows-usb-policy.js?v=1";
-import { wireRadar } from "./radar.js?v=5";
+import { wireRadar } from "./radar.js?v=6";
 import {
   remapChannel, isActivityMessage, isFm1PortName, splitSysex,
   parseRemoteFm1, parseFm1Ctrl, parsePanelAbsolute,
@@ -85,15 +85,19 @@ try {
   }
   radarRemembered = (Array.isArray(raw) ? raw : []).filter((e) => isSafeRemembered(e, DEVICE));
 } catch { /* discard malformed local data */ }
-const catalog = mergeCatalog(bundledCatalog, radarRemembered);
+const catalog = mergeCatalog(bundledCatalog, radarRemembered, DEVICE);
 await loadWindowsUsbPolicy();
 catalog.firmwares = filterFirmwaresForPlatform(catalog.firmwares);
 window.FM1Catalog = catalog;
 window.FM1CatalogSite = source.origin;   // (extras.js links to the catalog site)
 const byId = new Map(catalog.firmwares.map((f) => [f.id, f]));
-// accurate, drift-proof count for the library blurb: the bundled packages that carry a license
+// Accurate, drift-proof count for the library blurb: the packages this page actually offers
+// (the platform-filtered catalog above), so the number always matches the picker and the cards.
+// The catalog ships 524 FM-1 packages; on Windows the USB blocklist holds back the FM-1_961
+// identity (masif-fm1's documented Windows USB failure), which fomajam and trireme-fm1 also
+// carry — so Windows offers 522 and the blurb says 522 there, 524 everywhere else.
 const fwCountEl = document.getElementById("fw-count");
-if (fwCountEl) fwCountEl.textContent = String(bundledCatalog.firmwares.filter((f) => f.license && String(f.license).trim()).length);
+if (fwCountEl) fwCountEl.textContent = String(catalog.firmwares.filter((f) => f.license && String(f.license).trim()).length);
 // searchable text per firmware (name + author + description), so search finds by what it does
 const fwSearchText = Object.fromEntries(catalog.firmwares.map((f) => [f.id, `${f.id} ${f.name} ${f.version || ""} ${f.author || ""} ${f.product || ""} ${f.about || ""}`.toLowerCase()]));
 // the community catalog's ids too, where they differ (its cards link here with ?fw=<its id>)

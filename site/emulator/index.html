@@ -15,10 +15,13 @@
 <meta property="og:image:alt" content="Screens of six FM-1 firmwares running in the emulator: X0X, FM1 Quest, AMB-1, FM-1 SID, ORBIT and FiMba-1">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="app-icon.png?v=5">
+<!-- DEFERRED (deep-review E14, v1.1.5): this page loads Google Fonts at runtime, so the app
+     is not fully offline — offline it degrades to fallback fonts and the radar says so in
+     words. Bundling the fonts / shipping a CSP for true offline behaviour is deferred. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=115">
+<link rel="stylesheet" href="style.css?v=116">
 <script src="ui-theme.js?v=4"></script>
 <script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.setAttribute("data-embed", "");</script>
 <script>try { if (sessionStorage.getItem("fm1.audio") === "1") document.documentElement.classList.add("fm1-session"); } catch {}</script>
@@ -470,8 +473,8 @@
 <script src="rack-gens.js?v=6"></script>
 <script src="deck.js?v=121"></script>
 <script src="loader.js?v=2"></script>
-<script type="module" src="main.js?v=131"></script>
-<script type="module" src="install.js?v=109"></script>
-<script type="module" src="layout.js?v=6"></script>
+<script type="module" src="main.js?v=132"></script>
+<script type="module" src="install.js?v=110"></script>
+<script type="module" src="layout.js?v=7"></script>
 </body>
 </html>

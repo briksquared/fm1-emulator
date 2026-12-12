@@ -198,28 +198,10 @@ h1.deck-brand { display: flex; align-items: center; gap: 8px; }
   .deck { order: -1; }
   .side { position: static; max-height: none; max-width: 100%; overflow: visible; }
 }
-/* The SMK-37 is a wide landscape keyboard, so a narrow 168px "Firmware and controls" column beside it
-   stacks tall and forces a long scroll. On the SMK-37 page (desktop widths; ≤1000px already stacks),
-   drop that left sidebar to a full-width row BELOW the machine, its boxes flowing across the width as
-   wide as the panel. The right "Saves and MIDI" column stays beside the machine. Class chain beats the
-   .side.bar.side-left width rule above. */
-@media (min-width: 1001px) {
-  html[data-device="smk37"] .player { align-items: flex-start; }
-  html[data-device="smk37"] .deck { order: 1; }
-  html[data-device="smk37"] .side.bar.side-left { order: 2; }
-  html[data-device="smk37"] .side.bar.side-right { order: 3; }
-  html[data-device="smk37"] .side.bar {
-    flex: 1 1 100%; max-width: 100%; align-self: stretch;
-    /* Symmetry: the bottom row uses the same 6-column grid as the band above it (gap 10px),
-       and every panel takes exactly one band-column width (span 2) — aligned and even. */
-    grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
-  }
-  html[data-device="smk37"] .side.bar > .box { grid-column: span 2; }
-  /* Each box sizes to its own content, not stretched to the tallest column. Without this a
-     collapsed box (e.g. the closed Firmware radar) balloons into a huge empty rectangle to
-     match the tall controls box beside it. */
-  html[data-device="smk37"] .side.bar > .box { align-self: start; }
-}
+/* Dec 11, 2026 correction: the SMK-37 page uses the SAME sidebar grammar as the FM-1 page —
+   left sidebar | machine | right sidebar — with its panels in the sidebars. (An earlier rule
+   dropped the SMK sidebars to a full-width row below the machine; Brik rejected panels at
+   the bottom: the sidebars are how he uses the program, above all for flashing firmware.) */
 .box { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 11px 13px;
        display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .box > label { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--dim); font-size: 13px; }
@@ -570,28 +552,6 @@ kbd { background: linear-gradient(180deg, var(--ui-cap-top, #2c2d31), var(--ui-c
   .box button, .file, #start, .fm1-flash-btn, .sitenav a { transition: none; }
 }
 
-/* Firmware band: identifier | radar | controls in three equal columns directly under the
-   player. The band shrinks its own type, controls and padding so the three columns always
-   fit the available width - they never wrap to fewer columns and never overflow. */
-.fwband { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; position: relative; align-items: start; }
-.player > .fwband { flex: 0 0 100%; margin-top: 0; order: 2; }
-.fwband > .lay-sidehead { position: absolute; top: -18px; right: 0; z-index: 3; margin: 0; }
-.fwband > .box { min-width: 0; margin: 0; font-size: 12px; padding: 10px 12px; gap: 6px; }
-.fwband > .box > label { font-size: 12px; gap: 6px; }
-.fwband select, .fwband input[type="search"] { max-width: 100%; min-width: 0; }
-.fwband .radar-actions { flex-wrap: wrap; gap: 6px; }
-.fwband .radar-actions button { padding: 3px 8px; font-size: 11.5px; }
-.fwband .row { flex-wrap: wrap; gap: 6px; }
-@media (max-width: 760px) {
-  .fwband { gap: 6px; }
-  .fwband > .box { font-size: 11px; padding: 8px; }
-  .fwband > .box > label { font-size: 11px; }
-}
-
-.fwband > section { align-self: start; }
-.fwband .radar-meta { flex-wrap: wrap; }
-.fwband .update-box .radar-actions { flex-wrap: wrap; }
-
 /* Tactile press (Dec 11, 2026): standard buttons dip like physical keys — the same snap as the
    Customize key-light swatches. Subtle and fast; #start keeps its own centring transform. */
 button:not(#start):not(:disabled), .file { transition: transform .07s ease, box-shadow .07s ease; }
@@ -599,23 +559,17 @@ button:not(#start):not(:disabled):active, .file:active { transform: translateY(1
 
 /* ================= v1.1.5 layout pass (study P1-P10) ================= */
 /* Positioning context for the wide Recovery breakout (install.js). */
-.fwband, .fm1-band, .side.bar { position: relative; }
+.side.bar { position: relative; }
 
-/* P1: the FM-1 page gets the same under-deck band grammar as the SMK-37. */
-.fm1-band { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; align-items: stretch; }
-.fm1-band > section.box { min-width: 0; }
-aside.side-left.lay-emptied { display: none !important; }
-@media (max-width: 1000px) { .fm1-band { grid-template-columns: minmax(0, 1fr); } }
-
-/* P4: band columns stretch to equal height; MIDI lives in the Controls column. */
-html[data-device="smk37"] .fwband { align-items: stretch; }
-.fwband > section.box { height: auto; }
-.has-midi > #h-play-from { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+/* P1 (as corrected by Brik, Dec 11, 2026): ONE grammar on both pages — the original
+   FM-1 layout: machine in the center, left sidebar, right sidebar. The SMK-37's panels
+   moved UP into sidebars; nothing lives in a band under the machine. The structure is
+   native HTML in both pages, so P1 needs no CSS of its own here. */
 
 /* P2: no clipped labels — connection text wraps, selects shrink instead of clipping. */
 #inst-conn, #inst-state { white-space: normal !important; text-overflow: clip !important; overflow: visible !important; }
 .fi-connwrap { min-width: 0; }
-.fwband select, .fm1-band select, .side select, .fwb-panel select { max-width: 100%; min-width: 0; }
+.side select, .fwb-panel select { max-width: 100%; min-width: 0; }
 
 /* P3: one flash surface — the deck status-row Flash button is retired; the Install panel is it. */
 #fm1-flash-btn { display: none !important; }
@@ -654,15 +608,10 @@ html[data-device="smk37"] .fwband { align-items: stretch; }
 .radar-filters label { min-height: 36px; display: inline-flex; align-items: center; gap: 4px; }
 #fw-browse, #fw-details, #midi-identify { min-height: 36px; }
 
-/* P10: Couch mode — deck, picker, Start and plugin bay stay; panels visit as a drawer. */
+/* P10: Couch mode — deck, picker, Start and plugin bay stay; the sidebars visit as a drawer. */
 #util-btn { position: fixed; right: 14px; bottom: 14px; z-index: 85; min-height: 44px; padding: 10px 18px; border-radius: 10px; display: none; }
 body.couch #util-btn { display: block; }
-body.couch aside.side-left:not(.lay-emptied), body.couch aside.side-right, body.couch .side.bar { display: none !important; }
-body.couch .fwband > section.box:not(.fw-id), body.couch .fm1-band > section.box:not(.fw-id) { display: none; }
-body.couch.couch-utils .fwband, body.couch.couch-utils .fm1-band { position: fixed; top: 52px; right: 0; bottom: 0; width: min(700px, 96vw); z-index: 84; overflow: auto; background: var(--room, #0b0c0e); border-left: 1px solid var(--line); padding: 10px; grid-template-columns: minmax(0, 1fr); align-content: start; }
-body.couch.couch-utils .fwband > section.box:not(.fw-id), body.couch.couch-utils .fm1-band > section.box:not(.fw-id) { display: block; }
-
-/* P4 equal heights: band panels stretch to the row height (supersedes the size-to-content rule). */
-html[data-device="smk37"] .fwband > section { align-self: stretch; }
-/* The layout region strip spans the SMK side row as a header, so Install starts at column 1. */
-html[data-device="smk37"] .side.bar > .lay-sidehead { grid-column: 1 / -1; }
+body.couch aside.side-left, body.couch aside.side-right, body.couch .side.bar { display: none !important; }
+body.couch.couch-utils aside.side.bar { display: grid !important; position: fixed; right: 0; width: min(400px, 96vw); max-width: none; z-index: 84; overflow: auto; background: var(--room, #0b0c0e); border-left: 1px solid var(--line); padding: 10px; align-content: start; }
+body.couch.couch-utils aside.side.bar.side-left { top: 52px; max-height: calc(50vh - 30px); }
+body.couch.couch-utils aside.side.bar.side-right { top: calc(50vh + 22px); bottom: 0; }

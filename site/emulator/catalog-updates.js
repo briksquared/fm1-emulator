@@ -141,8 +141,8 @@ function fingerprint(entry) { return `${entry.id}:${entry.sha256}`; }
 //   update  — newer than the bundled or remembered copy
 // Already-installed / already-remembered packages at the same hash are omitted — the radar
 // must not re-list the same finds every scan. Pass { includeKept: true } only for tests.
-export function classifyScan(result, previous = [], { includeKept = false } = {}) {
-  const prior = new Map((Array.isArray(previous) ? previous : []).filter((e) => isSafeRemembered(e)).map((e) => [e.id, e]));
+export function classifyScan(result, previous = [], { includeKept = false, device = pageDevice() } = {}) {
+  const prior = new Map((Array.isArray(previous) ? previous : []).filter((e) => isSafeRemembered(e, device)).map((e) => [e.id, e]));
   const rows = [];
   const seen = new Set();
   for (const entry of result.fresh || []) {
@@ -173,7 +173,7 @@ export function classifyScan(result, previous = [], { includeKept = false } = {}
   }
   if (includeKept) {
     for (const entry of Array.isArray(previous) ? previous : []) {
-      if (!isSafeRemembered(entry) || seen.has(entry.id)) continue;
+      if (!isSafeRemembered(entry, device) || seen.has(entry.id)) continue;
       rows.push({ kind: "kept", entry, prior: entry, selected: false });
       seen.add(entry.id);
     }
@@ -263,7 +263,7 @@ export async function scanCatalog(bundled, fetchFn = fetch, { timeoutMs = SCAN_T
   const rememberIds = new Set(remember.map((e) => e.id));
   let kept = 0;
   for (const entry of Array.isArray(previous) ? previous : []) {
-    if (!isSafeRemembered(entry) || rememberIds.has(entry.id)) continue;
+    if (!isSafeRemembered(entry, device) || rememberIds.has(entry.id)) continue;
     if (seen.has(entry.id)) {
       // Still listed live at the same (or older) package — keep the remembered copy in place.
       const liveHit = listed.find((e) => e.id === entry.id);
@@ -303,7 +303,7 @@ export async function scanCatalog(bundled, fetchFn = fetch, { timeoutMs = SCAN_T
   };
 }
 
-export async function scanOpenFirmwareUpdates(bundled, current, fetchFn = fetch) {
+export async function scanOpenFirmwareUpdates(bundled, current, fetchFn = fetch, { device = pageDevice() } = {}) {
   const previous = (current?.firmwares || []).filter((entry) => entry.remote);
-  return scanCatalog(bundled, fetchFn, { previous });
+  return scanCatalog(bundled, fetchFn, { previous, device });
 }

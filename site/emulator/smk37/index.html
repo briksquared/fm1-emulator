@@ -16,10 +16,13 @@
 <meta property="og:image:alt" content="Screens of six FM-1 firmwares running in the emulator: X0X, FM1 Quest, AMB-1, FM-1 SID, ORBIT and FiMba-1">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="app-icon.png?v=5">
+<!-- DEFERRED (deep-review E14, v1.1.5): this page loads Google Fonts at runtime, so the app
+     is not fully offline — offline it degrades to fallback fonts and the radar says so in
+     words. Bundling the fonts / shipping a CSP for true offline behaviour is deferred. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=115">
+<link rel="stylesheet" href="style.css?v=116">
 <script src="ui-theme.js?v=4"></script>
 <script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.setAttribute("data-embed", "");</script>
 <script>try { if (sessionStorage.getItem("fm1.audio") === "1") document.documentElement.classList.add("fm1-session"); } catch {}</script>
@@ -49,7 +52,50 @@
 </header>
 <main>
   <div class="player">
-    <div class="deck">
+    <aside class="side bar side-left" aria-label="Controls and firmware">
+<section class="box fw-controls" aria-labelledby="h-controls">
+        <h2 class="eyebrow" id="h-controls">Controls</h2>
+<label>Clock <select id="mhz" aria-label="Emulated clock"></select></label>
+        <label title="Which flash chip to emulate. Early units use Puya; 2026 units use UC25HQ80. Firmware that only knows Puya can misbehave on a UC25 unit — saved settings vanish after power-off. Pick your unit's chip to preview that.">Flash chip <select id="chip" aria-label="Emulated flash chip"></select></label>
+        <label title="Flash read timing to emulate: Typical (datasheet typical) or Maximum (worst-case). Only applies when a flash chip is chosen above.">Chip timing <select id="timing" aria-label="Emulated flash timing"></select></label>
+        <label title="A bigger buffer stops sound dropouts on slow devices; it adds a little delay to the keys">Audio buffer <select id="buf" aria-label="Audio buffer size"><option value="interactive">Low (snappy)</option><option value="playback">Large</option><option value="0.3">Largest</option></select></label>
+        <div class="row">
+          <label class="file">Open .fwsc… <input type="file" id="open"></label>
+          <label class="file" title="A DX7 32-voice bank for M-VAVE's firmware">DX7 bank… <input type="file" id="bank"></label>
+          <span id="bankname" class="dim"></span>
+        </div>
+    </section>
+<section class="box fw-id" aria-labelledby="h-now">
+        <h2 class="eyebrow" id="h-now">Now running</h2>
+        <p id="about"></p>
+        <label id="fwlabel">Firmware <select id="fw" aria-label="Firmware"></select></label>
+    </section>
+<section class="box update-box" aria-labelledby="h-radar">
+        <div class="update-heading">
+          <span class="update-radar" aria-hidden="true"><i></i></span>
+          <div><h2 class="eyebrow" id="h-radar">Firmware radar</h2><strong>Open-source live scan</strong></div>
+        </div>
+        <p>Finds open-source firmwares that are <b>new</b> or <b>updates</b> — never ones already in this build or already added. Closed licenses are skipped. Nothing downloads until you run a firmware.</p>
+        <div class="radar-meta" id="firmware-radar-meta" hidden></div>
+        <div class="radar-actions">
+          <button type="button" id="firmware-radar-scan" disabled>Scan for new</button>
+          <button type="button" id="firmware-radar-updates" disabled>Check for updates</button>
+          <button type="button" id="firmware-radar-apply" class="primary" hidden>Add selected</button>
+          <button type="button" id="firmware-radar-discard" class="quiet" hidden>Discard scan</button>
+          <button type="button" id="firmware-radar-reset" class="quiet" hidden>Clear finds</button>
+        </div>
+        <span id="firmware-radar-status" role="status" aria-live="polite"></span>
+        <div class="radar-filters" id="firmware-radar-filters" hidden>
+          <input type="search" id="radar-filter-q" placeholder="Filter finds…" autocomplete="off" aria-label="Filter scan results">
+          <label><input type="checkbox" id="radar-filter-new" checked> New</label>
+          <label><input type="checkbox" id="radar-filter-upd" checked> Updates</label>
+          <button type="button" id="radar-select-all" class="quiet">All</button>
+          <button type="button" id="radar-select-none" class="quiet">None</button>
+        </div>
+        <ul class="radar-list" id="firmware-radar-list" hidden aria-label="Scan results"></ul>
+      </section>
+    </aside>
+<div class="deck">
       <div class="deck-head">
         <h1 id="title" class="deck-brand" title="Worker">
           <img class="deck-worker" src="vortex-purple.png?v=1" width="28" height="28" alt="Worker">
@@ -80,25 +126,9 @@
         <a class="more" href="#" id="hint-help">Shortcuts</a>
       </p>
     </div>
-
-  <div class="fwband" aria-label="Controls, firmware and radar">
-    <section class="box fw-controls" aria-labelledby="h-controls">
-        <h2 class="eyebrow" id="h-controls">Controls</h2>
-<label>Clock <select id="mhz" aria-label="Emulated clock"></select></label>
-        <label title="Which flash chip to emulate. Early units use Puya; 2026 units use UC25HQ80. Firmware that only knows Puya can misbehave on a UC25 unit — saved settings vanish after power-off. Pick your unit's chip to preview that.">Flash chip <select id="chip" aria-label="Emulated flash chip"></select></label>
-        <label title="Flash read timing to emulate: Typical (datasheet typical) or Maximum (worst-case). Only applies when a flash chip is chosen above.">Chip timing <select id="timing" aria-label="Emulated flash timing"></select></label>
-        <label title="A bigger buffer stops sound dropouts on slow devices; it adds a little delay to the keys">Audio buffer <select id="buf" aria-label="Audio buffer size"><option value="interactive">Low (snappy)</option><option value="playback">Large</option><option value="0.3">Largest</option></select></label>
-        <div class="row">
-          <label class="file">Open .fwsc… <input type="file" id="open"></label>
-          <label class="file" title="A DX7 32-voice bank for M-VAVE's firmware">DX7 bank… <input type="file" id="bank"></label>
-          <span id="bankname" class="dim"></span>
-        </div>
-    </section>
-    <section class="box fw-id" aria-labelledby="h-now">
-        <h2 class="eyebrow" id="h-now">Now running</h2>
-        <p id="about"></p>
-        <label id="fwlabel">Firmware <select id="fw" aria-label="Firmware"></select></label>
-        <h2 class="eyebrow" id="h-play-from">Play from</h2>
+    <aside class="side bar side-right" aria-label="Install, saves and MIDI">
+      <section class="box" aria-labelledby="h-play-from">
+<h2 class="eyebrow" id="h-play-from">Play from</h2>
         <label id="midiin" title="USB or Bluetooth MIDI into the emulator. Pair the SMK-37 in Windows Bluetooth settings first; it should appear as “SMK-37” / “SMK-37 MIDI”.">MIDI in <span class="sel"><span id="midiact" aria-hidden="true"></span><select id="midi" aria-label="MIDI input"><option value="">off</option><option value="*">all inputs</option></select></span></label>
         <label id="midioutl" title="Send Keys / player / assist / panic / clock MIDI out to a real SMK-37 over USB or Bluetooth. Hardware MIDI in is not echoed (avoids a feedback loop).">MIDI out <span class="sel"><span id="midioutact" aria-hidden="true"></span><select id="midiout" aria-label="MIDI output"><option value="">off</option></select></span></label>
         <label id="midilinkl" title="When on, choosing a MIDI in port also selects the matching MIDI out (same name), if it exists."><input type="checkbox" id="midilink" checked> Link in ↔ out</label>
@@ -112,33 +142,7 @@
         <p id="midi-fx-warn" class="dim midi-note" hidden></p>
         <p id="midi-ble-hint" class="dim midi-hint" title="MIDI stays off until you pick a port. Keep MIDI connected is off by default so flashing is not blocked. Mic stays off until Tape → Mic → Feed and you confirm.">Pick ports to play · keep off for USB flash</p>
     </section>
-      <section class="box update-box" aria-labelledby="h-radar">
-        <div class="update-heading">
-          <span class="update-radar" aria-hidden="true"><i></i></span>
-          <div><h2 class="eyebrow" id="h-radar">Firmware radar</h2><strong>Open-source live scan</strong></div>
-        </div>
-        <p>Finds open-source firmwares that are <b>new</b> or <b>updates</b> — never ones already in this build or already added. Closed licenses are skipped. Nothing downloads until you run a firmware.</p>
-        <div class="radar-meta" id="firmware-radar-meta" hidden></div>
-        <div class="radar-actions">
-          <button type="button" id="firmware-radar-scan" disabled>Scan for new</button>
-          <button type="button" id="firmware-radar-updates" disabled>Check for updates</button>
-          <button type="button" id="firmware-radar-apply" class="primary" hidden>Add selected</button>
-          <button type="button" id="firmware-radar-discard" class="quiet" hidden>Discard scan</button>
-          <button type="button" id="firmware-radar-reset" class="quiet" hidden>Clear finds</button>
-        </div>
-        <span id="firmware-radar-status" role="status" aria-live="polite"></span>
-        <div class="radar-filters" id="firmware-radar-filters" hidden>
-          <input type="search" id="radar-filter-q" placeholder="Filter finds…" autocomplete="off" aria-label="Filter scan results">
-          <label><input type="checkbox" id="radar-filter-new" checked> New</label>
-          <label><input type="checkbox" id="radar-filter-upd" checked> Updates</label>
-          <button type="button" id="radar-select-all" class="quiet">All</button>
-          <button type="button" id="radar-select-none" class="quiet">None</button>
-        </div>
-        <ul class="radar-list" id="firmware-radar-list" hidden aria-label="Scan results"></ul>
-      </section>
-  </div>
-    <aside class="side bar side-right" aria-label="Saves and MIDI">
-      <section class="box save-box" aria-labelledby="h-save">
+<section class="box save-box" aria-labelledby="h-save">
         <h2 class="eyebrow" id="h-save">Your save</h2>
         <span id="save-status" role="status" aria-live="polite">Start to restore saved settings and patches</span>
         <div class="row save-actions">
@@ -161,7 +165,6 @@
             older versions or local files. Clearing browser data removes local saves.</p>
         </details>
       </section>
-
     </aside>
   </div>
 
@@ -471,8 +474,8 @@
 <script src="rack-gens.js?v=6"></script>
 <script src="deck.js?v=121"></script>
 <script src="loader.js?v=2"></script>
-<script type="module" src="main.js?v=131"></script>
-<script type="module" src="install.js?v=109"></script>
-<script type="module" src="layout.js?v=6"></script>
+<script type="module" src="main.js?v=132"></script>
+<script type="module" src="install.js?v=110"></script>
+<script type="module" src="layout.js?v=7"></script>
 </body>
 </html>

@@ -20,15 +20,15 @@ const LEGACY_KEY = "fm1.layout.v1";
 const REGIONS = [
   { id: "top", label: "Top bar", sel: "header.site", place: "end" },
   { id: "transport", label: "Transport bar", sel: "#fm1-transport", place: "end" },
-  { id: "left", label: "Firmware band", sel: ".fwband, aside.side-left", place: "side" },
+  { id: "left", label: "Left sidebar", sel: "aside.side-left", place: "side" },
   { id: "right", label: "Right sidebar", sel: "aside.side-right", place: "side" },
   { id: "title", label: "Title row", sel: ".deck > .deck-head", place: "end" },
   { id: "hints", label: "Shortcut hints", sel: ".deck > p.hint", place: "end" },
 ];
 const PANELS = [
-  { id: "now", label: "Now running", sel: ".fwband > section.fw-id, aside.side-left > section.box:not(.update-box)" },
-  { id: "radar", label: "Firmware radar", sel: ".fwband > section.update-box, aside.side-left > section.update-box" },
-  { id: "install", label: "Install firmware", sel: ".fwband > section.install-box, aside.side-right > section.install-box, .side.bar > section.install-box" },
+  { id: "now", label: "Now running", sel: "aside.side-left > section.fw-id, aside.side-left > section.box:not(.update-box):not(.fw-controls)" },
+  { id: "radar", label: "Firmware radar", sel: "aside.side-left > section.update-box" },
+  { id: "install", label: "Install firmware", sel: "aside.side-right > section.install-box, .side.bar > section.install-box" },
 ];
 // floating tool panels: [panel id, its button id, name]
 const POPS = [["keys-pop", "keys-btn", "Keys"], ["rec-pop", "rec-btn", "Rec"], ["stk-pop", "stk-btn", "Stickers"],
@@ -183,7 +183,7 @@ function mountPanel(p) {
 // The install panel stays on screen while it matters (see the header).
 const journalNeedsPanel = () => { try { return !!pendingRecovery(deviceJournal(localStorage, document.documentElement.dataset.device === "smk37" ? "smk37" : "fm1").read()); } catch { return false; } };
 function guardInstall() {
-  const box = document.querySelector(".fwband > section.install-box, aside.side-right > section.install-box, .side.bar > section.install-box");
+  const box = document.querySelector("aside.side-right > section.install-box, .side.bar > section.install-box");
   if (!box) return;
   const need = box.getAttribute("aria-busy") === "true" || !!box.querySelector(".fi-confirm");
   if (need || journalNeedsPanel()) {
@@ -260,46 +260,18 @@ window.FM1Layout = {
 
 
 // ---------------------------------------------------------------------------
-// v1.1.5 layout pass (layout study P1-P10, approved by Brik):
-// P1 one grammar: the FM-1 page gets the same under-deck band as the SMK-37
-// (Now running | Radar | Install). P4: SMK MIDI moves into the Controls column.
-// P6: the firmware library becomes a full-width overlay. P5: identity Details
-// popover. P7: header utilities fold into one View menu. P10: Couch mode.
+// v1.1.5 layout pass (layout study P1-P10, approved by Brik), with the Dec 11
+// direction correction: P1's one grammar is the ORIGINAL FM-1 layout — device
+// in the center, a left sidebar and a right sidebar — on BOTH pages. The
+// sidebar structure is native HTML in both pages now (the SMK-37's under-deck
+// band was removed; its panels live in the sidebars), so there is nothing to
+// build or move here. Kept from the pass: P6 library overlay, P5 identity
+// Details popover, P7 View menu, P10 Couch mode (sidebars visit as a drawer).
 const VDEV = document.documentElement.dataset.device || "fm1";
-const vstate = { band: VDEV !== "fm1", midi: VDEV !== "smk37", view: false, tools: false, couchInit: false };
-let installHome = null;   // SMK install panel's original place, for Couch mode moves
+const vstate = { band: true, midi: true, view: false, tools: false, couchInit: false };
 
-function buildBand() {
-  if (vstate.band) return true;
-  const now = document.querySelector("aside.side-left > section.box:not(.update-box)");
-  const radar = document.querySelector("aside.side-left > section.update-box");
-  const install = document.querySelector("aside.side-right > section.install-box");
-  const deck = document.querySelector(".deck");
-  if (!now || !radar || !install || !deck) return false;
-  const band = document.createElement("div");
-  band.className = "fwband fm1-band";
-  const stage = deck.parentElement;
-  stage.after(band);
-  now.classList.add("fw-id");
-  band.append(now, radar, install);
-  document.querySelector("aside.side-left")?.classList.add("lay-emptied");
-  refit();
-  vstate.band = true;
-  return true;
-}
-
-function moveMidi() {
-  if (vstate.midi) return true;
-  const controls = [...document.querySelectorAll(".fwband > section")].find((s) => s.querySelector("#chip"));
-  const fwId = document.querySelector(".fwband > section.fw-id");
-  if (!controls || !fwId) return false;
-  const ids = ["h-play-from", "midiin", "midioutl", "midilinkl", "midiholdl", "midichl", "midiabl", "midi-identify", "midi-identity", "midi-fx-warn", "midi-ble-hint"];
-  let moved = 0;
-  for (const id of ids) { const el = fwId.querySelector("#" + id); if (el) { controls.appendChild(el); moved++; } }
-  if (moved) controls.classList.add("has-midi");
-  vstate.midi = true;
-  return true;
-}
+function buildBand() { return true; }   // sidebar grammar is native HTML now; no band to build
+function moveMidi() { return true; }    // MIDI lives in the sidebars in the HTML; nothing to move
 
 function buildView() {
   if (vstate.view) return true;
@@ -390,12 +362,6 @@ function buildTools() {
     document.body.classList.toggle("couch", on);
     if (!on) document.body.classList.remove("couch-utils");
     couchBtn.setAttribute("aria-pressed", String(on));
-    if (VDEV === "smk37") {
-      const inst = document.querySelector("section.install-box");
-      const band = document.querySelector(".fwband");
-      if (on && inst && band && !band.contains(inst)) { installHome = { parent: inst.parentElement, next: inst.nextSibling }; band.appendChild(inst); }
-      if (!on && inst && installHome?.parent) { installHome.parent.insertBefore(inst, installHome.next); installHome = null; }
-    }
     if (persist) { try { localStorage.setItem(COUCH_KEY, on ? "1" : "0"); } catch { /* session only */ } }
     refit();
   };

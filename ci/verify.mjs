@@ -267,6 +267,12 @@ assert.match(themeTests.stdout, /theme tests: \d+ looks readable/, "theme unit t
 for (const f of ["site/emulator/main.js", "site/emulator/radar.js"]) {
   assert.ok(!/\.filter\(isSafeRemembered\)/.test(text(f)), `${f}: bare .filter(isSafeRemembered) (E3)`);
 }
+// Same class, inside the scanner itself: a single-argument isSafeRemembered(...) call falls back
+// to the pageDevice() default instead of the device the scan is actually for. Every internal
+// call must pass its device explicitly (the pageDevice() default stays only on the exported
+// signatures, for Node tests and first-load migration).
+assert.ok(!/isSafeRemembered\([A-Za-z_$][\w$.]*\)/.test(text("site/emulator/catalog-updates.js")),
+  "catalog-updates.js: single-argument isSafeRemembered call leans on the pageDevice() default");
 // Device purity: each page's bundled catalog carries only its own device's package identities.
 {
   const smkCat = JSON.parse(text("site/emulator/smk37/firmwares.json"));

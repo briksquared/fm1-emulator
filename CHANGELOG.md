@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.5 — 2026-12-11 (unreleased)
+
+- Layout correction: both pages use the original FM-1 sidebar layout — machine in the center,
+  panels in the left and right sidebars. The SMK-37's under-deck band is removed (its panels
+  moved up into sidebars) and the FM-1 page's brief under-deck band is reverted. Install /
+  flash lives in the right sidebar on both pages; Recovery and help opens as a wide sheet
+  instead of a tall scrolling panel.
+- Counts agree: the library blurb now counts what the page offers on this platform, matching
+  the picker and the cards. The catalog ships 524 FM-1 packages; on Windows the USB blocklist
+  (the FM-1_961 identity, blocked for masif-fm1's documented Windows USB failure) also holds
+  back fomajam and trireme-fm1, which share that identity — so Windows shows 522.
+- Radar hardening: every internal remembered-find check now passes its device explicitly
+  (classifyScan and scanOpenFirmwareUpdates take a device; no scanner call leans on the
+  pageDevice() default), with a verify guard against regressions.
+- Deferred (deep-review E14): the pages still load Google Fonts at runtime, so the app is
+  not fully offline — offline it degrades to fallback fonts. Bundling the fonts / shipping
+  a CSP for true offline behaviour is deferred past this release.
+
 ## 1.1.3 — 2026-11-11
 
 - Windows USB recovery guidance and MASIF compatibility filtering.

@@ -1,6 +1,6 @@
 // Firmware radar panel: scan → review → apply selected finds. Pending scans live in a
 // separate localStorage key until Apply, so a scan never silently changes the running list.
-import { scanCatalog, classifyScan, isSafeRemembered, pageDevice, forDevice } from "./catalog-updates.js?v=8";
+import { scanCatalog, classifyScan, isSafeRemembered, pageDevice, forDevice } from "./catalog-updates.js?v=9";
 
 // Radar state is per device page: a pending FM-1 scan must never render on the SMK
 // page (and vice versa), and the two pages keep separate last-scan summaries.
@@ -233,8 +233,8 @@ export function wireRadar({
     status.textContent = startLabel;
     list.hidden = true;
     try {
-      const result = await scanCatalog(bundledCatalog, fetch, { previous: radarRemembered });
-      rows = classifyScan(result, radarRemembered).map((row) => {
+      const result = await scanCatalog(bundledCatalog, fetch, { previous: radarRemembered, device: DEVICE });
+      rows = classifyScan(result, radarRemembered, { device: DEVICE }).map((row) => {
         if (row.kind === "update" && !row.fromVersion) {
           const base = result.baselines?.get?.(row.entry.id) || result.baselines?.get?.(row.entry.sourceId);
           row.fromVersion = base?.version || row.prior?.version || "";

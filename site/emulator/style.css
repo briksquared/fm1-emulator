@@ -661,3 +661,8 @@ body.couch aside.side-left:not(.lay-emptied), body.couch aside.side-right, body.
 body.couch .fwband > section.box:not(.fw-id), body.couch .fm1-band > section.box:not(.fw-id) { display: none; }
 body.couch.couch-utils .fwband, body.couch.couch-utils .fm1-band { position: fixed; top: 52px; right: 0; bottom: 0; width: min(700px, 96vw); z-index: 84; overflow: auto; background: var(--room, #0b0c0e); border-left: 1px solid var(--line); padding: 10px; grid-template-columns: minmax(0, 1fr); align-content: start; }
 body.couch.couch-utils .fwband > section.box:not(.fw-id), body.couch.couch-utils .fm1-band > section.box:not(.fw-id) { display: block; }
+
+/* P4 equal heights: band panels stretch to the row height (supersedes the size-to-content rule). */
+html[data-device="smk37"] .fwband > section { align-self: stretch; }
+/* The layout region strip spans the SMK side row as a header, so Install starts at column 1. */
+html[data-device="smk37"] .side.bar > .lay-sidehead { grid-column: 1 / -1; }

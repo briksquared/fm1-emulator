@@ -88,7 +88,8 @@ function build(side) {
     .fi-links a{color:var(--amber-ink, var(--amber))!important}
     .fi-recovery{border-top:1px solid var(--line);background:rgba(0,0,0,.14)}
     .install-box{overflow:visible}
-    .fi-recovery[open]{position:absolute;left:0;right:0;z-index:45;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.5);padding:4px 14px 12px;max-height:82vh;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px}
+    .install-box:has(.fi-recovery[open]){grid-column:1/-1}
+    .fi-recovery[open]{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.5);padding:4px 14px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px}
     .fi-recovery[open]>summary{grid-column:1/-1}
     .fi-recovery[open]>.fi-recov-grid{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}
     .fi-recovery[open]>ol{grid-column:1/-1;columns:2;column-gap:28px;padding-bottom:6px}

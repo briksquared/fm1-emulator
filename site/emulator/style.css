@@ -210,8 +210,11 @@ h1.deck-brand { display: flex; align-items: center; gap: 8px; }
   html[data-device="smk37"] .side.bar.side-right { order: 3; }
   html[data-device="smk37"] .side.bar {
     flex: 1 1 100%; max-width: 100%; align-self: stretch;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;
+    /* Symmetry: the bottom row uses the same 6-column grid as the band above it (gap 10px),
+       and every panel takes exactly one band-column width (span 2) — aligned and even. */
+    grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
   }
+  html[data-device="smk37"] .side.bar > .box { grid-column: span 2; }
   /* Each box sizes to its own content, not stretched to the tallest column. Without this a
      collapsed box (e.g. the closed Firmware radar) balloons into a huge empty rectangle to
      match the tall controls box beside it. */
@@ -588,3 +591,73 @@ kbd { background: linear-gradient(180deg, var(--ui-cap-top, #2c2d31), var(--ui-c
 .fwband > section { align-self: start; }
 .fwband .radar-meta { flex-wrap: wrap; }
 .fwband .update-box .radar-actions { flex-wrap: wrap; }
+
+/* Tactile press (Dec 11, 2026): standard buttons dip like physical keys — the same snap as the
+   Customize key-light swatches. Subtle and fast; #start keeps its own centring transform. */
+button:not(#start):not(:disabled), .file { transition: transform .07s ease, box-shadow .07s ease; }
+button:not(#start):not(:disabled):active, .file:active { transform: translateY(1px) scale(.985); box-shadow: inset 0 2px 5px rgba(0,0,0,.30); }
+
+/* ================= v1.1.5 layout pass (study P1-P10) ================= */
+/* Positioning context for the wide Recovery breakout (install.js). */
+.fwband, .fm1-band, .side.bar { position: relative; }
+
+/* P1: the FM-1 page gets the same under-deck band grammar as the SMK-37. */
+.fm1-band { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; align-items: stretch; }
+.fm1-band > section.box { min-width: 0; }
+aside.side-left.lay-emptied { display: none !important; }
+@media (max-width: 1000px) { .fm1-band { grid-template-columns: minmax(0, 1fr); } }
+
+/* P4: band columns stretch to equal height; MIDI lives in the Controls column. */
+html[data-device="smk37"] .fwband { align-items: stretch; }
+.fwband > section.box { height: auto; }
+.has-midi > #h-play-from { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+
+/* P2: no clipped labels — connection text wraps, selects shrink instead of clipping. */
+#inst-conn, #inst-state { white-space: normal !important; text-overflow: clip !important; overflow: visible !important; }
+.fi-connwrap { min-width: 0; }
+.fwband select, .fm1-band select, .side select, .fwb-panel select { max-width: 100%; min-width: 0; }
+
+/* P3: one flash surface — the deck status-row Flash button is retired; the Install panel is it. */
+#fm1-flash-btn { display: none !important; }
+
+/* P5: identity text is two lines on the card — never a nested scrollbar. */
+#about { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden !important; max-height: none !important; }
+#fw-details { margin: 2px 0 6px; }
+#fw-detail-pop { position: fixed; z-index: 90; left: 50%; top: 12%; transform: translateX(-50%); width: min(680px, 94vw); max-height: 76vh; overflow: auto; background: var(--card, #141519); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 44px rgba(0,0,0,.55); padding: 14px 16px; }
+#fw-detail-pop .fwd-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+
+/* P6: firmware library overlay — browsing is a mode, not a place. */
+#fw-browser { position: fixed; inset: 0; z-index: 95; background: rgba(4,5,7,.72); display: flex; align-items: flex-start; justify-content: center; padding: 5vh 12px 12px; }
+#fw-browser[hidden] { display: none; }
+.fwb-panel { width: min(980px, 96vw); max-height: 88vh; display: flex; flex-direction: column; background: var(--card, #141519); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 22px 50px rgba(0,0,0,.6); padding: 12px 14px; }
+.fwb-head { display: flex; gap: 10px; align-items: center; }
+.fwb-head input { flex: 1; min-height: 36px; }
+.fwb-list { margin-top: 10px; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+.fwb-item { text-align: left; padding: 8px 10px; border-radius: 8px; }
+.fwb-item small { display: block; opacity: .65; }
+.fwb-none { opacity: .7; }
+
+/* P7: header utilities live in one View menu. */
+.view-menu { position: relative; margin-left: auto; }
+.view-menu > summary { cursor: pointer; list-style: none; padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px; min-height: 36px; display: inline-flex; align-items: center; }
+.view-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 80; width: min(430px, 92vw); max-height: 78vh; overflow: auto; background: var(--card, #141519); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 44px rgba(0,0,0,.55); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.view-pop .sitenav { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* P8: wide windows grow the instrument, not the void. */
+@media (min-width: 1500px) {
+  header.site .wrap, main, .stage { max-width: 1960px; }
+}
+
+/* P9: couch-size hit targets on the small controls that matter. */
+#inst-scan, .view-menu > summary, #couch-btn { min-height: 36px; }
+.lay-boxbar .lay-btn, .lay-sidehead .lay-btn { min-width: 36px; min-height: 36px; }
+.radar-filters label { min-height: 36px; display: inline-flex; align-items: center; gap: 4px; }
+#fw-browse, #fw-details, #midi-identify { min-height: 36px; }
+
+/* P10: Couch mode — deck, picker, Start and plugin bay stay; panels visit as a drawer. */
+#util-btn { position: fixed; right: 14px; bottom: 14px; z-index: 85; min-height: 44px; padding: 10px 18px; border-radius: 10px; display: none; }
+body.couch #util-btn { display: block; }
+body.couch aside.side-left:not(.lay-emptied), body.couch aside.side-right, body.couch .side.bar { display: none !important; }
+body.couch .fwband > section.box:not(.fw-id), body.couch .fm1-band > section.box:not(.fw-id) { display: none; }
+body.couch.couch-utils .fwband, body.couch.couch-utils .fm1-band { position: fixed; top: 52px; right: 0; bottom: 0; width: min(700px, 96vw); z-index: 84; overflow: auto; background: var(--room, #0b0c0e); border-left: 1px solid var(--line); padding: 10px; grid-template-columns: minmax(0, 1fr); align-content: start; }
+body.couch.couch-utils .fwband > section.box:not(.fw-id), body.couch.couch-utils .fm1-band > section.box:not(.fw-id) { display: block; }

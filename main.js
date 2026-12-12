@@ -2,7 +2,7 @@
 // Serves the static emulator over a FIXED custom origin (fm1://app) so localStorage — favorites,
 // customize, stickers, the last firmware — lives in the app's own profile and persists every launch,
 // regardless of any dev-server port. Fully offline: the emulator, firmware archive and fw/ are bundled.
-const { app, BrowserWindow, Menu, protocol, screen, shell, ipcMain, session, powerSaveBlocker } = require("electron");
+const { app, BrowserWindow, Menu, protocol, screen, shell, ipcMain, session, powerSaveBlocker, dialog } = require("electron");
 const updates = require("./updater");
 const path = require("path");
 const fs = require("fs");
@@ -26,7 +26,9 @@ function desktopLog(event, details) {
   try {
     const dir = path.join(app.getPath("userData"), "logs");
     fs.mkdirSync(dir, { recursive: true });
-    fs.appendFileSync(path.join(dir, "desktop.log"), `${new Date().toISOString()} ${event} ${JSON.stringify(details)}\n`);
+    const file = path.join(dir, "desktop.log");
+    try { if (fs.statSync(file).size > 1024 * 1024) fs.renameSync(file, path.join(dir, "desktop.log.old")); } catch { /* first run */ }
+    fs.appendFileSync(file, `${new Date().toISOString()} ${event} ${JSON.stringify(details)}\n`);
   } catch { /* a logging failure must not stop the app */ }
 }
 
@@ -191,6 +193,9 @@ function windowBounds() {
   return { width: Math.max(minWidth, Math.min(1300, area.width)), height: Math.max(minHeight, Math.min(900, area.height)), minWidth, minHeight };
 }
 
+// Set by the renderer while a USB flash write is in flight; closing then can strand the device.
+let installActive = false;
+
 function createWindow() {
   const win = new BrowserWindow({
     ...windowBounds(),
@@ -226,6 +231,20 @@ function createWindow() {
     desktopLog("page-loaded", { url });
   });
   win.webContents.on("unresponsive", () => desktopLog("renderer-unresponsive", {}));
+  win.on("close", (event) => {
+    if (!installActive || win.isDestroyed()) return;
+    const choice = dialog.showMessageBoxSync(win, {
+      type: "warning",
+      buttons: ["Keep the window open", "Close anyway"],
+      defaultId: 0,
+      cancelId: 0,
+      title: "Install in progress",
+      message: "An install is in progress. Closing now can leave the connected device mid-update.",
+      detail: "Wait for the install to finish, or close anyway if the device is already disconnected.",
+    });
+    if (choice === 0) { event.preventDefault(); return; }
+    installActive = false;
+  });
   win.webContents.on("will-navigate", (event, url) => {
     try {
       const target = new URL(url);
@@ -432,7 +451,7 @@ if (!app.requestSingleInstanceLock()) {
   // ungranted browser permission, so scope it to our local, packaged origin.
   // Mic is denied by default. Tape arms a one-shot allow only after the user confirms Feed.
   let allowMicOnce = false;
-  const ours = (url) => String(url || "").startsWith("fm1://app");
+  const ours = (url) => { try { const u = new URL(String(url || "")); return u.protocol === "fm1:" && u.hostname === "app"; } catch { return false; } };
   const permitDeviceAccess = (_webContents, permission, callback, details) => {
     const origin = details?.requestingUrl || "";
     if ((permission === "midi" || permission === "midiSysex") && ours(origin)) { callback(true); return; }
@@ -489,6 +508,11 @@ if (!app.requestSingleInstanceLock()) {
   ipcMain.handle("fm1:check-updates", async () => {
     await updates.checkForUpdates({ interactive: true, log: desktopLog });
     return { ok: true };
+  });
+  ipcMain.handle("fm1:install-active", (_event, on) => {
+    installActive = !!on;
+    desktopLog("install-active", { on: installActive });
+    return { ok: true, active: installActive };
   });
   ipcMain.handle("fm1:power-active", (_event, on) => {
     if (on) {

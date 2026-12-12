@@ -13,7 +13,8 @@
     "catalogId": null,
     "sha256": "6d2618fc945508db57631ad132300681c5d041bdd31da74dbf5ea3afb813cb8e",
     "product": "FM-1_4747",
-    "licenseReviewed": "2026-11-09"
+    "licenseReviewed": "2026-11-09",
+    "chip": "uc25"
   },
   {
     "id": "fm1wheel",

@@ -422,4 +422,32 @@ await test("journal begin refuses a write without a package hash", () => {
   assert.throws(() => j.begin({ fwId: "a", name: "A", product: "SMK-37_1", sha256: HASH_A }), /refusing unsupported product/);
 });
 
+await test("E8: flash journals are per device, and a legacy record is claimed by its own device only", async () => {
+  const backing = new Map();
+  const storage = {
+    getItem: (k) => (backing.has(k) ? backing.get(k) : null),
+    setItem: (k, v) => backing.set(k, String(v)),
+    removeItem: (k) => backing.delete(k),
+  };
+  const smk = core.deviceJournal(storage, "smk37");
+  smk.begin({ fwId: "snoop37", name: "Snoop37", product: "SMK-37 Pro_900", sha256: "a".repeat(64) });
+  const fm1 = core.deviceJournal(storage, "fm1");
+  assert.ok(!pendingRecovery(fm1.read()), "the FM-1 page must not offer to finish an SMK-37 install");
+  assert.ok(pendingRecovery(smk.read()), "the SMK-37 page keeps its own pending install");
+
+  const backing2 = new Map();
+  const storage2 = {
+    getItem: (k) => (backing2.has(k) ? backing2.get(k) : null),
+    setItem: (k, v) => backing2.set(k, String(v)),
+    removeItem: (k) => backing2.delete(k),
+  };
+  const legacy = new FlashJournal(storage2);
+  legacy.begin({ fwId: "snoop37", name: "Snoop37", product: "SMK-37 Pro_900", sha256: "a".repeat(64) });
+  const fm1b = core.deviceJournal(storage2, "fm1");
+  assert.ok(!pendingRecovery(fm1b.read()), "FM-1 must not claim a legacy SMK journal");
+  const smkb = core.deviceJournal(storage2, "smk37");
+  assert.ok(pendingRecovery(smkb.read()), "SMK-37 claims its legacy journal");
+  assert.equal(storage2.getItem("fm1.flash-journal.v1"), null, "the legacy key is consumed by the migration");
+});
+
 console.log(`PASS: ${passed} flash tests (simulated FM-1: install, resume, rollback, every failure stage, journal).`);

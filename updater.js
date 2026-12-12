@@ -53,8 +53,21 @@ function releasePage(tag) {
   return url.origin === "https://github.com" && url.pathname.startsWith(`/${REPO}/releases/tag/`) ? url.href : RELEASES;
 }
 
-function installKind() { return "release"; }
+// Read at call time: the platform and the launch environment (portable dir / AppImage path)
+// decide how this copy gets replaced — never a cached guess.
+function installKind() {
+  if (process.env.APPIMAGE) return "appimage";
+  if (process.platform === "darwin") return "mac";
+  if (process.platform === "linux") return "deb";
+  if (process.platform === "win32") return process.env.PORTABLE_EXECUTABLE_DIR ? "portable" : "installer";
+  return "release";
+}
 const HOW = {
+  mac: "On macOS: drag the new app into your Applications folder, replacing the old one, then reopen it.",
+  appimage: "This copy runs as an AppImage: replace the AppImage file with the new one and run that.",
+  deb: "On Linux: install the new .deb package over this copy (for example with dpkg -i).",
+  portable: "This is a portable copy: unzip the new portable build over this folder.",
+  installer: "Run the new installer and let it replace this copy.",
   release: "Download the newer build from the releases page and install it over this one.",
 };
 
@@ -82,8 +95,8 @@ async function checkForUpdates({ interactive = false, log = () => {}, fetch } = 
       if (interactive && latest) await message({ type: "info", message: "FM-1 Emulator is up to date.",
         detail: `You have version ${current}; the latest release is ${latest.version}.`, buttons: ["OK"] });
       else if (interactive) {
-        const { response } = await message({ type: "info", message: "No release to compare with.",
-          detail: `You have version ${current}. GitHub shows no published release here yet. The releases page opens in your browser.`,
+        const { response } = await message({ type: "info", message: "FM-1 Emulator is up to date.",
+          detail: `You have version ${current}. GitHub shows no published release here yet, so there is nothing to download. The releases page opens in your browser.`,
           buttons: ["OK", "Open releases page"], defaultId: 0, cancelId: 0 });
         if (response === 1) await shell.openExternal(RELEASES);
       }

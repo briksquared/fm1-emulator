@@ -119,6 +119,146 @@
       "sha256": "f8b539209d8650a2be3bb896e4565749119d7ee75602dab281d667599cabbb86",
       "product": "SMK-37 Pro_900",
       "fm1": "stallion"
+    },
+    {
+      "id": "snoop37",
+      "name": "Snoop37",
+      "version": "2.6",
+      "kind": "synth",
+      "author": "genkigenki",
+      "license": "GPL-3.0",
+      "about": "SLOOP four-track groovebox ported to the SMK-37: track-colour pads, fader banks, DAW mode.",
+      "package": "../fw/snoop37-2.6.fwsc",
+      "repo": "https://github.com/genkigenki/Snoop37",
+      "sourceId": null,
+      "sha256": "78f59b3c45d68f16748b2674fb85ebf5ab474255f5f105b655cbcf203582f7c7",
+      "product": "SMK-37 Pro_900"
+    },
+    {
+      "id": "makkuro37",
+      "name": "Makkuro37",
+      "version": "0.3",
+      "kind": "synth",
+      "author": "genkigenki",
+      "license": "GPL-3.0",
+      "about": "Microtonal drone synth: eight drone voices, 96 presets, exotic tunings.",
+      "package": "../fw/makkuro37-0.3.fwsc",
+      "repo": "https://github.com/genkigenki/Makkuro37",
+      "sourceId": null,
+      "sha256": "9b17ea5647d009d421fe01d03384330a8dc52607ac510e5d3fcb045190ae03cb",
+      "product": "SMK-37 Pro_703"
+    },
+    {
+      "id": "vector37",
+      "name": "Vector37",
+      "version": "0.3.2",
+      "kind": "synth",
+      "author": "genkigenki",
+      "license": "GPL-3.0",
+      "about": "Orbiting overtone synth: a moon circling a sun blends four sounds.",
+      "package": "../fw/vector37-0.3.2-smk37.fwsc",
+      "repo": "https://github.com/genkigenki/Vector37",
+      "sourceId": null,
+      "sha256": "abc116a4dc8b41eeb8be86b1b4761d3aecd3080c67e9caf3122c3615aeae6153",
+      "product": "SMK-37 Pro_700"
+    },
+    {
+      "id": "speak37",
+      "name": "Speak37",
+      "version": "1.0",
+      "kind": "synth",
+      "author": "genkigenki",
+      "license": "GPL-3.0",
+      "about": "Talking synth: keys speak words at pitch, with MOPE, a gloomy robot commentator.",
+      "package": "../fw/speak37-1.0.fwsc",
+      "repo": "https://github.com/genkigenki/Speak37",
+      "sourceId": null,
+      "sha256": "033f23bf63de35f60ba6e2b98a3fd264b4a34aafb790c178f9ad7c1d5db11cce",
+      "product": "SMK-37 Pro_510"
+    },
+    {
+      "id": "erik37",
+      "name": "Erik37",
+      "version": "1.3",
+      "kind": "synth",
+      "author": "genkigenki",
+      "license": "MPL-2.0",
+      "about": "Sampled concert grand piano with velocity layers, dampers and string resonance.",
+      "package": "../fw/erik37.fwsc",
+      "repo": "https://github.com/genkigenki/erik37",
+      "sourceId": null,
+      "sha256": "a39557d3443086b6efc880bd2e8259bd53a4193c16e4089204b6cf21dd789656",
+      "product": "SMK-37 Pro_480103"
+    },
+    {
+      "id": "picovave-smk37",
+      "name": "picovave",
+      "version": "12822759",
+      "kind": "synth",
+      "author": "acidsound",
+      "license": "GPL-3.0",
+      "about": "PICO-8 (femto8) firmware for the SMK-37: runs PICO-8 carts on the keyboard.",
+      "package": "../fw/picovave-smk37.fwsc",
+      "repo": "https://github.com/acidsound/picovave",
+      "sourceId": null,
+      "sha256": "0eaeeab75e68ccdc10c555f08b3a1f4c3962e78fb6d6f2422ca58b7bf97bd514",
+      "product": "SMK-37 Pro_700"
+    },
+    {
+      "id": "mewcoder",
+      "name": "Mewcoder",
+      "version": "0.2.1",
+      "kind": "synth",
+      "author": "MiloMeowzers",
+      "license": "GPL-3.0",
+      "about": "SLOOP with a 20-channel vocoder (Sennheiser VSM201 model) and 3-voice harmoniser.",
+      "package": "../fw/mewcoder-v0.2.1.fwsc",
+      "repo": "https://github.com/MiloMeowzers/mewcoder-smk37",
+      "sourceId": null,
+      "sha256": "d85be36841ed279efffaa231c668626e0ba9ebf25415ef0851fd72919de7e70e",
+      "product": "SMK-37 Elite_9370001"
+    },
+    {
+      "id": "skiff-smk37",
+      "name": "Skiff",
+      "version": "2.7.2",
+      "kind": "synth",
+      "author": "illuminus5",
+      "license": "GPL-3.0",
+      "about": "Six-track groovebox: 14 engines, 64-step sequencer, songs.",
+      "package": "../fw/skiff-2.7.2-smk37.fwsc",
+      "repo": "https://github.com/illuminus5/skiff",
+      "sourceId": null,
+      "sha256": "88b38e2c8606779a390e447913cfed19ba89d0320ea8e661ebb9ab0d316ef78b",
+      "product": "SMK-37 Pro_727"
+    },
+    {
+      "id": "duell-smk37",
+      "name": "DUELL",
+      "version": "1.5.6",
+      "kind": "synth",
+      "author": "OSCILL/R",
+      "license": "GPL-3.0",
+      "about": "MultiMorphing bi-timbral synth for the SMK-37 Pro.",
+      "package": "../fw/duell-1.5.6-smk37-pro.fwsc",
+      "repo": "https://github.com/oscillr/DUELL",
+      "sourceId": null,
+      "sha256": "e1f49857babf35e656ba323d2ed7546a0f12644cef410ad8aef3f41c0736563a",
+      "product": "SMK-37 Pro_901"
+    },
+    {
+      "id": "artihive-smk37",
+      "name": "ARTIHIVE",
+      "version": "2.0.7",
+      "kind": "synth",
+      "author": "KHAVld",
+      "license": "GPL-3.0",
+      "about": "Eight-voice drone/poly synth for the SMK-37.",
+      "package": "../fw/artihive-2.0.7-smk37.fwsc",
+      "repo": "https://github.com/KHAVld/ARTIHIVE",
+      "sourceId": null,
+      "sha256": "a63cb9d236869d7f46f9bdf7367c001475163d776f28c3071d4140b4b6278deb",
+      "product": "SMK-37 Pro_9620"
     }
   ],
   "tracked": [
@@ -169,14 +309,6 @@
       "about": "DUELL on the SMK-37: two complete parts on one screen, KNOB 1 to 4 for part 1 and KNOB 5 to 8 for part 2. The faders set each part's level and morph, the 16 pads play PERFORM effects, and the keys split between the parts. One build for each model: Pro, Elite and MKE-P37.",
       "install": "https://oscillr.github.io/DUELL/install/",
       "guide": "https://oscillr.github.io/DUELL/cheatsheet/smk37/"
-    },
-    {
-      "id": "erik37",
-      "version": "1.3",
-      "released": "2026-11-13T00:00:00Z",
-      "about": "",
-      "install": "",
-      "guide": ""
     },
     {
       "id": "felucca-smk",
@@ -265,14 +397,6 @@
       "about": "The same firmware on the SMK-37 Pro and Elite: pads for songs, sounds and stage gestures (pressure deepens PUNCH), two banks of assignable faders, key velocity, and a footswitch for the next song.",
       "install": "https://livenperf.jimmhy.band/install/",
       "guide": "https://livenperf.jimmhy.band/"
-    },
-    {
-      "id": "makkuro37",
-      "version": "0.3",
-      "released": "2026-10-17T00:00:00Z",
-      "about": "",
-      "install": "",
-      "guide": ""
     },
     {
       "id": "maku37",
@@ -385,30 +509,6 @@
       "about": "A four-part performance synth with OberVave analog modeling and JIANT DRUM-X. Layer or split sounds, sequence 16 patterns, and transpose Endless phrases live. Play supersaw leads and use USB, TRS, Bluetooth or direct Wi-Fi MIDI for external instruments.",
       "install": "https://4t59m4f784-creator.github.io/SMKSYNTH/install/",
       "guide": "https://github.com/4t59m4f784-creator/SMKSYNTH/releases/download/v1.4.1/SMKSYNTH-1.4.1-Manual-EN.pdf"
-    },
-    {
-      "id": "snoop37",
-      "version": "2.8.5",
-      "released": "2026-11-13T00:00:00Z",
-      "about": "",
-      "install": "",
-      "guide": ""
-    },
-    {
-      "id": "speak37",
-      "version": "1.0",
-      "released": "2026-10-17T00:00:00Z",
-      "about": "",
-      "install": "",
-      "guide": ""
-    },
-    {
-      "id": "vector37",
-      "version": "0.3.2",
-      "released": "2026-10-23T00:00:00Z",
-      "about": "",
-      "install": "",
-      "guide": ""
     },
     {
       "id": "winamp",

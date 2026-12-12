@@ -2,7 +2,7 @@
 // Edge), using the community OTA module (foma/Felucca lineage, GPL-3.0), with recovery help for
 // an install that stops and for a unit whose screen stays black. Injects a box into the side bar.
 import { Updater, isCandidatePort, isKnownOtherGear, isBluetoothMidiPort } from "./fm1ota.js?v=14";
-import { FlashJournal, FlashLog, explain, pendingRecovery, troubleshootingText, validatePackage, journalAgeMs, writeSafetyFlags, BADREQ_LIMIT } from "./flash-core.js?v=7";
+import { FlashJournal, FlashLog, deviceJournal, explain, pendingRecovery, troubleshootingText, validatePackage, journalAgeMs, writeSafetyFlags, BADREQ_LIMIT } from "./flash-core.js?v=8";
 import { createPackageVault } from "./flash-vault.js?v=2";
 import { loadWindowsUsbPolicy, blockedOnWindows, blockReason } from "./windows-usb-policy.js?v=1";
 
@@ -87,6 +87,17 @@ function build(side) {
     .fi-links{display:flex;justify-content:space-between;gap:9px;margin-top:6px;font:10px 'Space Mono',monospace;color:var(--faint)}
     .fi-links a{color:var(--amber-ink, var(--amber))!important}
     .fi-recovery{border-top:1px solid var(--line);background:rgba(0,0,0,.14)}
+    .install-box{overflow:visible}
+    .fi-recovery[open]{position:absolute;left:0;right:0;z-index:45;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.5);padding:4px 14px 12px;max-height:82vh;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px}
+    .fi-recovery[open]>summary{grid-column:1/-1}
+    .fi-recovery[open]>.fi-recov-grid{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}
+    .fi-recovery[open]>ol{grid-column:1/-1;columns:2;column-gap:28px;padding-bottom:6px}
+    .fi-recovery[open]>.fi-triage{grid-column:1}
+    .fi-recovery[open]>.fi-adv{grid-column:2}
+    .fi-recovery[open]>.fi-adv[open]{grid-column:1/-1}
+    .fi-recovery .fi-adv-body{columns:2;column-gap:26px}
+    @media (max-width:760px){.fi-recovery[open]{grid-template-columns:minmax(0,1fr)}.fi-recovery[open]>ol,.fi-recovery .fi-adv-body{columns:1}.fi-recovery[open]>.fi-recov-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fi-recovery[open]>.fi-triage,.fi-recovery[open]>.fi-adv{grid-column:1/-1}}
+    .install-box:not(.fi-ready) #inst-flash{background:var(--well);color:var(--dim);border:1px solid var(--line)}
     .fi-recovery summary{padding:7px 12px;cursor:pointer;color:var(--ink);font:600 10.5px 'Space Grotesk',sans-serif;letter-spacing:.03em}
     .fi-recovery ol{margin:0;padding:0 18px 13px 29px;color:var(--dim);font-size:10.5px;line-height:1.5}
     .fi-recovery b{color:var(--ink)}
@@ -287,6 +298,7 @@ function build(side) {
   // label: one word or two; detail: a short line (full text in its tooltip); more: the longer
   // explanation, shown under the indicator with the ? button
   const setConn = (label, detail, state, more) => {
+    box.classList.toggle("fi-ready", state === "ok");
     stateEl.textContent = label;
     connEl.textContent = detail || "";
     connEl.title = more ? `${detail}. ${more}` : (detail || "");
@@ -585,7 +597,7 @@ function build(side) {
     };
   }
   // the persisted install journal: where an install stopped, survives reloads and crashes
-  const journal = new FlashJournal(localStorage);
+  const journal = deviceJournal(localStorage, SMK ? "smk37" : "fm1");
   const flog = new FlashLog(localStorage);
   const vault = createPackageVault();
   let lastStep = null;
@@ -833,15 +845,38 @@ function build(side) {
       // A device already in update mode reports a generic loader identity with no board family, so the
       // model guard above cannot run on this path — warn before writing so the wrong board can't be bricked.
       const loaderWarn = throughLoader ? " Can’t verify the board model in update mode — keep only the target board connected." : "";
+      // F3 chip-profile gate. The app cannot read the unit's flash chip over USB-MIDI (the JEDEC
+      // id only surfaces in download mode), so the gate keys on the chip selected for this unit
+      // in Controls ("" auto, "1" Puya, "2" UC25HQ80) plus chip support recorded for the package.
+      const freshWrite = mode === "deploy" || pending?.kind === "retry";
+      const pkgChip = freshWrite ? (cat.firmwares.find((x) => x.id === src.fwId)?.chip || null) : null;
+      const unitChip = (() => { try { return document.getElementById("chip")?.value || localStorage.getItem("fm1.chip") || ""; } catch { return ""; } })();
+      let chipNote = "";
+      if (freshWrite && unitChip === "2" && pkgChip === "puya") {
+        const go = await askConfirm(
+          `${src.name} only supports the early Puya flash chip, but this unit is set to the 2026 UC25HQ80 chip. On a UC25 unit it can lose saved settings after power-off and updates can stall. Install it anyway?`,
+          "Install anyway",
+        );
+        if (!go) { flog.add("cancel"); status("Cancelled. Nothing was written."); return; }
+      } else if (freshWrite && unitChip === "1" && pkgChip === "uc25") {
+        const go = await askConfirm(
+          `${src.name} is built for the 2026 UC25HQ80 flash chip, but this unit is set to the early Puya chip. It may not run correctly on a Puya unit. Install it anyway?`,
+          "Install anyway",
+        );
+        if (!go) { flog.add("cancel"); status("Cancelled. Nothing was written."); return; }
+      } else if (freshWrite && unitChip === "2" && !pkgChip) {
+        chipNote = " This package's flash-chip support isn't recorded — on a UC25HQ80 unit, firmware that only knows the early Puya chip can lose saves after power-off.";
+      }
       // Short confirm. Fail-safes (journal / vault / package checks) stay.
       const answer = await askConfirm(
-        `${verb} ${src.name} → ${seen.id}? Leave USB connected until it restarts.${staleNote} ${riskNote}${loaderWarn}`,
+        `${verb} ${src.name} → ${seen.id}? Leave USB connected until it restarts.${staleNote} ${riskNote}${loaderWarn}${chipNote}`,
         yesLabel,
       );
       if (!answer) { flog.add("cancel"); status("Cancelled. Nothing was written."); return; }
 
       flog.add("confirm", { product: pkg.product, mode: mode === "deploy" ? "install" : mode });
       journal.begin({ fwId: src.fwId, name: src.name, product: pkg.product, sha256: pkg.sha256, previous: seen.id, resume: throughLoader });
+      try { globalThis.FM1Desktop?.setInstallActive?.(true); } catch { /* browser: beforeunload covers it */ }
       started = true;
       if (!throughLoader) {
         status(`Installing ${src.name} (${pkg.product}) — keep the ${DEV_NAME} plugged in and switched on…`);
@@ -867,6 +902,7 @@ function build(side) {
       if (UNREACHABLE.includes(code) || pendingRecovery(journal.read())) recoveryEl.open = true;
       if ((code === "downloadmode" || code === "vaultmissing" || code === "norollback" || code === "badreqlimit") && advancedEl) advancedEl.open = true;
     } finally {
+      try { globalThis.FM1Desktop?.setInstallActive?.(false); } catch { /* browser */ }
       busy = false;
       flashBtn.disabled = false;
       resumeBtn.disabled = false;

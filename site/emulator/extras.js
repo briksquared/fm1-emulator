@@ -87,7 +87,7 @@
     pop.innerHTML = `
       <input id="fsc-search" type="search" placeholder="Search firmwares…" autocomplete="off">
       <select id="fsc-fw" aria-label="Firmware"></select>
-      <button id="fsc-flash" class="primary">Install on ${DEV_NAME}</button>
+      <p class="dim">Installing on the real ${DEV_NAME} happens in the Install panel — exit fullscreen to use it.</p>
       <p id="fsc-status"></p>
       <div class="fsc-row"><button id="fsc-cz">Customize</button><button id="fsc-exit">Exit</button></div>`;
     stage.appendChild(pop);
@@ -104,10 +104,6 @@
         const blob = fold([o.value, o.text, window.FM1?.fwText?.(o.value) || ""].join(" "));
         o.hidden = tokens.length > 0 && !tokens.every((tok) => blob.includes(tok));
       }
-    };
-    pop.querySelector("#fsc-flash").onclick = () => {
-      const inst = document.getElementById("inst-fw"); if (inst) inst.value = fscFw.value;
-      document.getElementById("inst-flash")?.click();
     };
     // mirror the install status into the popout so progress shows in fullscreen
     const instStatus = document.getElementById("inst-status");
@@ -219,14 +215,14 @@
     const label = document.getElementById("fwlabel") || fwSel.closest("label") || fwSel;
     const wrap = document.createElement("div"); wrap.id = "fw-search-wrap";
     const s = document.createElement("input");
-    s.type = "search"; s.id = "fw-search"; s.placeholder = `Search ${fwSel.options.length} firmwares (name or what it does)…`;
+    s.type = "search"; s.id = "fw-search"; s.placeholder = "Search firmwares…";
     s.autocomplete = "off"; s.setAttribute("aria-controls", "fw-search-results");
     const results = document.createElement("div");
     results.id = "fw-search-results"; results.hidden = true; results.setAttribute("role", "listbox");
     results.setAttribute("aria-label", "Firmware search results");
     wrap.append(s, results);
     // the list may still be filling when this mounts: keep the count in the hint current
-    new MutationObserver(() => { s.placeholder = `Search ${fwSel.options.length} firmwares (name or what it does)…`; }).observe(fwSel, { childList: true });
+    new MutationObserver(() => { s.placeholder = "Search firmwares…"; }).observe(fwSel, { childList: true });
     label.parentNode.insertBefore(wrap, label);
     // filter chips: samplers, starred favorites, and firmwares you've annotated
     let samplerOnly = false, favOnly = false, notesOnly = false;

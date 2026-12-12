@@ -318,3 +318,26 @@ export function explain(error) {
   const [what, next] = HELP[code] || [(error && error.message) || String(error), "Open Recovery and help below."];
   return { code, what, next, detail: (error && error.message) || "" };
 }
+
+
+// E8: the flash journal is per device. One shared record let the FM-1 page offer to "finish"
+// an SMK-37 install (and vice versa); each page now keeps its own journal, and a pre-split
+// legacy record is claimed only by the page whose device family its product belongs to.
+export const journalKeyFor = (device) => (device === "smk37" ? "fm1.flash-journal.smk37.v1" : "fm1.flash-journal.fm1.v1");
+export function journalDeviceOf(journal) {
+  const product = (journal && (journal.product || (journal.lastGood && journal.lastGood.product))) || "";
+  return /^SMK-37/.test(product) ? "smk37" : "fm1";
+}
+export function deviceJournal(storage, device) {
+  const key = journalKeyFor(device);
+  try {
+    if (!storage.getItem(key)) {
+      const legacy = JSON.parse(storage.getItem(JOURNAL_KEY) || "null");
+      if (legacy && typeof legacy === "object" && journalDeviceOf(legacy) === device) {
+        storage.setItem(key, JSON.stringify(legacy));
+        storage.removeItem(JOURNAL_KEY);
+      }
+    }
+  } catch { /* a journal that cannot migrate simply starts empty */ }
+  return new FlashJournal(storage, key);
+}

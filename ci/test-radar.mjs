@@ -162,4 +162,14 @@ await test("classifyScan marks true newcomers as new", async () => {
   assert.deepEqual(rows.map((row) => [row.kind, row.entry.id]).sort(), [["new", "brand-new"], ["update", "felucca"]]);
 });
 
+await test("E3: a remembered native SMK find survives the device-explicit safety filter", () => {
+  const live = listed("snoop37", { product: "SMK-37 Pro_900", devices: ["m-vave-smk-37-pro"], sha256: hash("b") });
+  const entry = fromHub({ ...live, source: "https://github.com/genkigenki/Snoop37" }, "smk37");
+  assert.ok(entry, "hub SMK entry converts");
+  assert.equal(isSafeRemembered(entry, "smk37"), true);
+  assert.equal(isSafeRemembered(entry, "fm1"), false);
+  // the three v1.1.4 call sites wrap the filter with the page device; the wrapped form keeps it
+  assert.deepEqual([entry].filter((e) => isSafeRemembered(e, "smk37")), [entry]);
+});
+
 console.log(`PASS: ${n} radar tests`);

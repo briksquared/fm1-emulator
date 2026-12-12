@@ -63,6 +63,7 @@ export function wireRadar({
   radarRemembered,
   radarKey,
   legacyRadarKey,
+  sharedRadarKey,
   store,
 }) {
   const scan = document.getElementById("firmware-radar-scan");
@@ -93,14 +94,38 @@ export function wireRadar({
   }
   let rows = Array.isArray(pending?.rows) ? pending.rows : [];
 
+  // E2: firmwares the community tracks for this device but that have no hash-pinned package yet
+  // (the bundled catalog's `tracked` list). Shown as reference rows — never selectable, never
+  // counted as finds — so the radar is honest about what it can and cannot supply.
+  const trackedRows = (Array.isArray(bundledCatalog.tracked) ? bundledCatalog.tracked : [])
+    .filter((t) => t && t.id)
+    .map((t) => ({ kind: "tracked", entry: t, selected: false }));
+  const trackedRowHtml = (row) => {
+    const e = row.entry;
+    const links = [
+      e.guide ? `<a href="${esc(e.guide)}" target="_blank" rel="noopener">Guide</a>` : "",
+      e.install ? `<a href="${esc(e.install)}" target="_blank" rel="noopener">Source</a>` : "",
+    ].filter(Boolean).join(" · ");
+    return `<li class="radar-row radar-tracked">
+      <span class="radar-body">
+        <span class="radar-line"><b>${esc(e.name || e.id)}</b>${e.version ? ` <span class="radar-ver">${esc(e.version)}</span>` : ""} <span class="radar-kind radar-kind--tracked">tracked</span></span>
+        ${e.about ? `<span class="radar-detail">${esc(e.about)}</span>` : ""}
+        <span class="radar-detail">Tracked for this device — no verified package yet, so it can't be added from here.${links ? ` ${links}` : ""}</span>
+      </span>
+    </li>`;
+  };
+
   const idle = () => {
     const last = readJson(LAST_KEY, null);
     const base = radarRemembered.length
       ? `${plural(bundledCatalog.firmwares.length, "firmware")} bundled + ${plural(radarRemembered.length, "find")} in use`
       : `${plural(bundledCatalog.firmwares.length, "open-license firmware")} in this build`;
-    if (!last?.scannedAt) return base;
+    const base2 = trackedRows.length
+      ? `${base} · ${plural(trackedRows.length, "more firmware")} tracked below (no verified package yet)`
+      : base;
+    if (!last?.scannedAt) return base2;
     const when = last.scannedAt.slice(0, 16).replace("T", " ");
-    return `${base} · last scan ${when}Z · checked ${last.checked ?? "?"}`;
+    return `${base2} · last scan ${when}Z · checked ${last.checked ?? "?"}`;
   };
 
   const showMeta = (result) => {
@@ -137,10 +162,13 @@ export function wireRadar({
   const renderList = () => {
     const show = visibleKinds();
     const visible = rows.filter((r) => show[r.kind] && rowMatchesQuery(r));
-    list.hidden = !rows.length;
+    const visibleTracked = trackedRows.filter((r) => rowMatchesQuery(r));
+    const anyRows = rows.length + visibleTracked.length;
+    list.hidden = !anyRows;
     filters.hidden = !rows.length;
-    if (!rows.length) { list.innerHTML = ""; return; }
-    list.innerHTML = visible.map(rowHtml).join("") || `<li class="radar-empty"><span class="radar-body"><span class="radar-detail">No rows match these filters.</span></span></li>`;
+    if (!anyRows) { list.innerHTML = ""; return; }
+    list.innerHTML = (visible.map(rowHtml).join("") + visibleTracked.map(trackedRowHtml).join(""))
+      || `<li class="radar-empty"><span class="radar-body"><span class="radar-detail">No rows match these filters.</span></span></li>`;
     const selected = selectedEntries().length;
     apply.hidden = !rows.length;
     apply.textContent = selected ? `Add ${plural(selected, "selected find")}` : "Select finds to add";
@@ -156,7 +184,7 @@ export function wireRadar({
         row.selected = on.has(row.entry.id);
       }
     }
-    return rows.filter((r) => r.selected).map((r) => r.entry).filter(isSafeRemembered);
+    return rows.filter((r) => r.selected).map((r) => r.entry).filter((e) => isSafeRemembered(e, DEVICE));
   };
 
   const syncChrome = () => {
@@ -258,6 +286,7 @@ export function wireRadar({
     store(radarKey, JSON.stringify(chosen));
     clearKey(PENDING_KEY);
     clearKey(legacyRadarKey);
+    if (sharedRadarKey) clearKey(sharedRadarKey);
     location.reload();
   });
 
@@ -273,6 +302,7 @@ export function wireRadar({
     clearKey(radarKey);
     clearKey(legacyRadarKey);
     clearKey(PENDING_KEY);
+    if (sharedRadarKey) clearKey(sharedRadarKey);
     location.reload();
   });
 

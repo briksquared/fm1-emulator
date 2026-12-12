@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld("FM1Desktop", {
   repairFm1Usb: (opts) => ipcRenderer.invoke("fm1:usb-repair", opts || {}),
   checkUpdates: () => ipcRenderer.invoke("fm1:check-updates"),
   setPowerActive: (on) => ipcRenderer.invoke("fm1:power-active", !!on),
+  setInstallActive: (on) => ipcRenderer.invoke("fm1:install-active", !!on),
   // One-shot: Tape → Mic → Feed confirm arms mic permission for the next prompt only.
   allowMicOnce: () => ipcRenderer.invoke("fm1:allow-mic-once"),
 });

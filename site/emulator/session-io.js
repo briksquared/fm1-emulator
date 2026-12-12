@@ -18,7 +18,8 @@
       } catch {}
     }
     let favorites = [];
-    try { favorites = JSON.parse(localStorage.getItem("fm1.favorites") || "[]"); } catch {}
+    // E13: the live favorites key is fm1.favs.v1 (favorites.js); fm1.favorites was never written.
+    try { favorites = JSON.parse(localStorage.getItem("fm1.favs.v1") || localStorage.getItem("fm1.favorites") || "[]"); } catch {}
     const fm = window.FM1;
     const running = fm && fm.runningFirmware ? fm.runningFirmware() : null;
     return {
@@ -40,7 +41,7 @@
       try { localStorage.setItem(k, prefs[k]); } catch {}
     }
     if (Array.isArray(bundle.favorites)) {
-      try { localStorage.setItem("fm1.favorites", JSON.stringify(bundle.favorites)); } catch {}
+      try { localStorage.setItem("fm1.favs.v1", JSON.stringify(bundle.favorites)); localStorage.removeItem("fm1.favorites"); } catch {}
     }
     if (bundle.ab && window.FM1Ab && window.FM1Ab.set) window.FM1Ab.set(bundle.ab);
     return true;

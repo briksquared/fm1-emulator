@@ -103,8 +103,8 @@
     ],
     "Badges": [
       // Worker brand stickers (not painted onto the faceplate — place from Stickers).
-      { n: "Worker icon", kw: "worker icon png app mark rings tunnel vortex purple", url: "worker-icon.png" },
-      { n: "Worker", kw: "worker logo icon vortex purple briksquare brand", url: "worker-icon.png" },
+      { n: "Worker icon", kw: "worker icon png app mark rings tunnel vortex purple", url: "vortex-purple.png" },
+      { n: "Worker", kw: "worker logo icon vortex purple briksquare brand", url: "vortex-purple.png" },
       { n: "FM-1", kw: "fm1 badge label", svg: BADGE("FM-1", "#d8d8d8", "#111", 25) },
       { n: "LO-FI", kw: "lofi chill tape", svg: BADGE("LO-FI", "#141414", "#39e0a0", 23) },
       { n: "808", kw: "808 bass drum", svg: BADGE("808", "#ff3b6b", "#fff", 27) },

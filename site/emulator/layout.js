@@ -11,7 +11,7 @@
 // Also here: the floating tool panels (Keys, Rec, Stickers, Banks, Resources, Scope, Tuner,
 // MIDI monitor, Audio) get a close button and Esc, their buttons report aria-expanded, and Esc
 // closes the Customize drawer too.
-import { FlashJournal, pendingRecovery } from "./flash-core.js?v=5";
+import { deviceJournal, pendingRecovery } from "./flash-core.js?v=8";
 
 // Layout prefs are per device page (the two pages have different panels); the old
 // shared key is adopted once per page so existing setups survive the split.
@@ -20,7 +20,7 @@ const LEGACY_KEY = "fm1.layout.v1";
 const REGIONS = [
   { id: "top", label: "Top bar", sel: "header.site", place: "end" },
   { id: "transport", label: "Transport bar", sel: "#fm1-transport", place: "end" },
-  { id: "left", label: "Firmware band", sel: "aside.side-left, .fwband", place: "side" },
+  { id: "left", label: "Firmware band", sel: ".fwband, aside.side-left", place: "side" },
   { id: "right", label: "Right sidebar", sel: "aside.side-right", place: "side" },
   { id: "title", label: "Title row", sel: ".deck > .deck-head", place: "end" },
   { id: "hints", label: "Shortcut hints", sel: ".deck > p.hint", place: "end" },
@@ -28,7 +28,7 @@ const REGIONS = [
 const PANELS = [
   { id: "now", label: "Now running", sel: ".fwband > section.fw-id, aside.side-left > section.box:not(.update-box)" },
   { id: "radar", label: "Firmware radar", sel: ".fwband > section.update-box, aside.side-left > section.update-box" },
-  { id: "install", label: "Install firmware", sel: "aside.side-right > section.install-box" },
+  { id: "install", label: "Install firmware", sel: ".fwband > section.install-box, aside.side-right > section.install-box, .side.bar > section.install-box" },
 ];
 // floating tool panels: [panel id, its button id, name]
 const POPS = [["keys-pop", "keys-btn", "Keys"], ["rec-pop", "rec-btn", "Rec"], ["stk-pop", "stk-btn", "Stickers"],
@@ -181,9 +181,9 @@ function mountPanel(p) {
 }
 
 // The install panel stays on screen while it matters (see the header).
-const journalNeedsPanel = () => { try { return !!pendingRecovery(new FlashJournal(localStorage).read()); } catch { return false; } };
+const journalNeedsPanel = () => { try { return !!pendingRecovery(deviceJournal(localStorage, document.documentElement.dataset.device === "smk37" ? "smk37" : "fm1").read()); } catch { return false; } };
 function guardInstall() {
-  const box = document.querySelector("aside.side-right > section.install-box");
+  const box = document.querySelector(".fwband > section.install-box, aside.side-right > section.install-box, .side.bar > section.install-box");
   if (!box) return;
   const need = box.getAttribute("aria-busy") === "true" || !!box.querySelector(".fi-confirm");
   if (need || journalNeedsPanel()) {
@@ -257,6 +257,162 @@ window.FM1Layout = {
   state: () => ({ regions: Object.fromEntries([...regions].map(([k, x]) => [k, !x.el.classList.contains("lay-off")])), panels: Object.fromEntries([...panels].map(([k, x]) => [k, !x.el.classList.contains("lay-boxoff")])) }),
   regions: () => REGIONS.map((r) => r.id), panels: () => PANELS.map((p) => p.id),
 };
+
+
+// ---------------------------------------------------------------------------
+// v1.1.5 layout pass (layout study P1-P10, approved by Brik):
+// P1 one grammar: the FM-1 page gets the same under-deck band as the SMK-37
+// (Now running | Radar | Install). P4: SMK MIDI moves into the Controls column.
+// P6: the firmware library becomes a full-width overlay. P5: identity Details
+// popover. P7: header utilities fold into one View menu. P10: Couch mode.
+const VDEV = document.documentElement.dataset.device || "fm1";
+const vstate = { band: VDEV !== "fm1", midi: VDEV !== "smk37", view: false, tools: false, couchInit: false };
+let installHome = null;   // SMK install panel's original place, for Couch mode moves
+
+function buildBand() {
+  if (vstate.band) return true;
+  const now = document.querySelector("aside.side-left > section.box:not(.update-box)");
+  const radar = document.querySelector("aside.side-left > section.update-box");
+  const install = document.querySelector("aside.side-right > section.install-box");
+  const deck = document.querySelector(".deck");
+  if (!now || !radar || !install || !deck) return false;
+  const band = document.createElement("div");
+  band.className = "fwband fm1-band";
+  const stage = deck.parentElement;
+  stage.after(band);
+  now.classList.add("fw-id");
+  band.append(now, radar, install);
+  document.querySelector("aside.side-left")?.classList.add("lay-emptied");
+  refit();
+  vstate.band = true;
+  return true;
+}
+
+function moveMidi() {
+  if (vstate.midi) return true;
+  const controls = [...document.querySelectorAll(".fwband > section")].find((s) => s.querySelector("#chip"));
+  const fwId = document.querySelector(".fwband > section.fw-id");
+  if (!controls || !fwId) return false;
+  const ids = ["h-play-from", "midiin", "midioutl", "midilinkl", "midiholdl", "midichl", "midiabl", "midi-identify", "midi-identity", "midi-fx-warn", "midi-ble-hint"];
+  let moved = 0;
+  for (const id of ids) { const el = fwId.querySelector("#" + id); if (el) { controls.appendChild(el); moved++; } }
+  if (moved) controls.classList.add("has-midi");
+  vstate.midi = true;
+  return true;
+}
+
+function buildView() {
+  if (vstate.view) return true;
+  const wrap = document.querySelector("header.site .wrap") || document.querySelector("header.site");
+  if (!wrap) return false;
+  const det = document.createElement("details");
+  det.className = "view-menu";
+  det.innerHTML = `<summary>View</summary><div class="view-pop"></div>`;
+  const pop = det.querySelector(".view-pop");
+  for (const sel of ["nav#site-menu-host", "details.site-more", ".fm1-deck-ctls"]) {
+    const el = wrap.querySelector(sel);
+    if (el) pop.appendChild(el);
+  }
+  wrap.appendChild(det);
+  document.addEventListener("click", (e) => { if (!det.contains(e.target)) det.open = false; });
+  vstate.view = true;
+  return true;
+}
+
+function buildTools() {
+  if (vstate.tools) return true;
+  const fwSel = document.getElementById("fw");
+  const fwLabel = document.getElementById("fwlabel");
+  const about = document.getElementById("about");
+  if (!fwSel || !fwLabel || !about) return false;
+
+  // P6: library overlay (browse is a mode, not a place)
+  const browse = document.createElement("button");
+  browse.type = "button"; browse.id = "fw-browse"; browse.textContent = "Browse all";
+  browse.title = "Open the full firmware browser";
+  fwLabel.after(browse);
+  const overlay = document.createElement("div");
+  overlay.id = "fw-browser"; overlay.hidden = true;
+  overlay.innerHTML = `<div class="fwb-panel" role="dialog" aria-label="Firmware browser">
+    <div class="fwb-head"><b>All firmwares</b><input type="search" id="fwb-q" placeholder="Search firmwares..." autocomplete="off" aria-label="Search firmwares"><button type="button" id="fwb-x" aria-label="Close the firmware browser">✕</button></div>
+    <div class="fwb-list" id="fwb-list"></div></div>`;
+  document.body.appendChild(overlay);
+  const list = overlay.querySelector("#fwb-list");
+  const renderList = (q) => {
+    const cat = window.FM1Catalog?.firmwares || [];
+    const t = String(q || "").toLowerCase().trim();
+    const hits = cat.filter((f) => !t || `${f.name} ${f.version} ${f.author} ${f.about || ""}`.toLowerCase().includes(t)).slice(0, 400);
+    list.innerHTML = hits.map((f) => `<button type="button" class="fwb-item" data-id="${f.id}"><b>${f.name}</b> <span>${f.version}</span><small>${f.author || ""}</small></button>`).join("") || `<p class="fwb-none">No firmware matches.</p>`;
+  };
+  overlay.querySelector("#fwb-q").addEventListener("input", (e) => renderList(e.target.value));
+  list.addEventListener("click", (e) => {
+    const b = e.target.closest(".fwb-item"); if (!b) return;
+    fwSel.value = b.dataset.id;
+    fwSel.dispatchEvent(new Event("change", { bubbles: true }));
+    overlay.hidden = true; browse.focus?.();
+  });
+  overlay.querySelector("#fwb-x").onclick = () => { overlay.hidden = true; };
+  overlay.addEventListener("click", (e) => { if (e.target === overlay) overlay.hidden = true; });
+  browse.onclick = () => { renderList(""); overlay.hidden = false; overlay.querySelector("#fwb-q").focus(); };
+
+  // P5: identity Details popover (the card itself stays two lines, no scrollbar)
+  const detBtn = document.createElement("button");
+  detBtn.type = "button"; detBtn.id = "fw-details"; detBtn.textContent = "Details";
+  detBtn.title = "Full description, license and source for this firmware";
+  about.after(detBtn);
+  const pop = document.createElement("div");
+  pop.id = "fw-detail-pop"; pop.hidden = true;
+  document.body.appendChild(pop);
+  detBtn.onclick = () => {
+    if (!pop.hidden) { pop.hidden = true; return; }
+    const f = (window.FM1Catalog?.firmwares || []).find((x) => x.id === fwSel.value) || {};
+    pop.innerHTML = `<div class="fwd-head"><b>${f.name || fwSel.value} ${f.version || ""}</b><button type="button" id="fwd-x" aria-label="Close details">✕</button></div>
+      <p>${about.textContent || f.about || ""}</p>
+      <p class="dim">${f.author ? `By ${f.author} · ` : ""}${f.license || ""}${f.product ? ` · ${f.product}` : ""}</p>
+      ${f.repo ? `<p><a href="${f.repo}" target="_blank" rel="noopener">Source / repository</a></p>` : ""}`;
+    pop.querySelector("#fwd-x").onclick = () => { pop.hidden = true; };
+    pop.hidden = false;
+  };
+  document.addEventListener("click", (e) => { if (!pop.hidden && !pop.contains(e.target) && e.target !== detBtn) pop.hidden = true; });
+
+  // P10: Couch mode - deck, picker, Start and the plugin bay stay; the rest visits as a drawer
+  const couchBtn = document.createElement("button");
+  couchBtn.type = "button"; couchBtn.id = "couch-btn"; couchBtn.className = "lay-btn"; couchBtn.textContent = "Couch";
+  couchBtn.title = "Couch mode: only the instrument stays on screen; panels visit as a drawer";
+  const utilBtn = document.createElement("button");
+  utilBtn.type = "button"; utilBtn.id = "util-btn"; utilBtn.textContent = "Utilities";
+  utilBtn.title = "Show or hide the panels drawer";
+  const headerWrap = document.querySelector("header.site .wrap") || document.querySelector("header.site");
+  headerWrap?.appendChild(couchBtn);
+  document.body.appendChild(utilBtn);
+  const COUCH_KEY = `fm1.couch.${VDEV}.v1`;
+  const setCouch = (on, persist = true) => {
+    document.body.classList.toggle("couch", on);
+    if (!on) document.body.classList.remove("couch-utils");
+    couchBtn.setAttribute("aria-pressed", String(on));
+    if (VDEV === "smk37") {
+      const inst = document.querySelector("section.install-box");
+      const band = document.querySelector(".fwband");
+      if (on && inst && band && !band.contains(inst)) { installHome = { parent: inst.parentElement, next: inst.nextSibling }; band.appendChild(inst); }
+      if (!on && inst && installHome?.parent) { installHome.parent.insertBefore(inst, installHome.next); installHome = null; }
+    }
+    if (persist) { try { localStorage.setItem(COUCH_KEY, on ? "1" : "0"); } catch { /* session only */ } }
+    refit();
+  };
+  couchBtn.onclick = () => setCouch(!document.body.classList.contains("couch"));
+  utilBtn.onclick = () => document.body.classList.toggle("couch-utils");
+  let wasCouch = false;
+  try { wasCouch = localStorage.getItem(COUCH_KEY) === "1"; } catch { /* ignore */ }
+  if (wasCouch) { const iv = setInterval(() => { if (vstate.band && vstate.midi) { setCouch(true, false); clearInterval(iv); } }, 200); setTimeout(() => clearInterval(iv), 8000); }
+  vstate.tools = true;
+  return true;
+}
+
+let vtries = 0;
+const vtimer = setInterval(() => {
+  buildBand(); moveMidi(); buildView(); buildTools();
+  if ((vstate.band && vstate.midi && vstate.view && vstate.tools) || ++vtries > 100) clearInterval(vtimer);
+}, 200);
 
 // Mount as the pieces appear (the transport bar, the install panel and the tool panels are built by
 // other scripts, some after this one runs).

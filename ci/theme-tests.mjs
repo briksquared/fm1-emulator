@@ -44,7 +44,13 @@ check({ bg: "#ffffff", panel: "#ffffff", surface: "#ffffff", text: "#ffffff", ac
 check({ theme: "Nope", bg: "red", accent: "#12" }, "junk values");
 for (const theme of ["constructor", "__proto__", "toString", "hasOwnProperty"]) check({ theme, text: { a: 1 }, bg: 5 }, `theme named ${theme}`);
 
-// the stock look sets nothing but the accent, so the original colours stay exact
+// ui-theme now derives the full variable set for every look, stock included: the stock look
+// must set exactly the same variables as a themed one (no special-cased single accent any more).
 T.apply({});
-assert.deepEqual(Object.keys(props), ["--amber"]);
+const stockKeys = Object.keys(props).sort();
+// apply() sets exactly the accent family (the panel/surface vars live in CSS); every look,
+// stock included, must set the same eleven — no more, no fewer.
+assert.deepEqual(stockKeys, ["--amber", "--amber-edge", "--amber-hi", "--amber-ink", "--amber-lo", "--green", "--ui-cable-midi", "--ui-cable-scope", "--ui-cable-tuner", "--ui-on-accent", "--ui-warn"]);
+T.apply({ theme: "Midnight" });
+assert.deepEqual(Object.keys(props).sort(), stockKeys);
 console.log(`theme tests: ${n} looks readable`);

@@ -27,8 +27,8 @@ $emuFiles = @(
   "persistence.js", "radar.js", "rack-gens.js", "recorder.js", "samples.json", "scale.js", "scope.js", "session-io.js", "shortcuts.js",
   "snapshot.js", "stickers.js", "stream-worklet.js", "style.css", "tape.js", "toolgroup.js",
   "transport.js", "transpose.js", "tuner.js", "turbo.js", "ui-theme.js", "wavrec.js",
-  "wavtap.js", "worklet.js", "worker-logo.svg", "worker-logo.png",
-  "worker-icon.png", "worker-icon-48.png", "worker-icon.ico"
+  "wavtap.js", "worklet.js",
+  "vortex-purple.png"
 )
 
 # Catalog / license trees — never mirrored.

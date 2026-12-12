@@ -255,6 +255,26 @@ assert.equal(sessionTests.status, 0, `session-play unit tests failed:\n${session
 assert.match(sessionTests.stdout, /session-play tests: \d+ passed/, "session-play unit tests report a pass count");
 assert.ok(existsSync(resolve(emulator, "session-play.js")), "session-play module is shipped");
 
+const updaterTests = spawnSync(process.execPath, [resolve(root, "ci/updater-tests.mjs")], { encoding: "utf8" });
+assert.equal(updaterTests.status, 0, `updater unit tests failed:\n${updaterTests.stdout}\n${updaterTests.stderr}`);
+assert.match(updaterTests.stdout, /updater tests: \d+ passed/, "updater unit tests report a pass count");
+const themeTests = spawnSync(process.execPath, [resolve(root, "ci/theme-tests.mjs")], { encoding: "utf8" });
+assert.equal(themeTests.status, 0, `theme unit tests failed:\n${themeTests.stdout}\n${themeTests.stderr}`);
+assert.match(themeTests.stdout, /theme tests: \d+ looks readable/, "theme unit tests report a pass count");
+
+// E3 regression guard: a bare .filter(isSafeRemembered) hands the filter the array index as its
+// device argument and silently drops native SMK-37 finds. The device must be passed explicitly.
+for (const f of ["site/emulator/main.js", "site/emulator/radar.js"]) {
+  assert.ok(!/\.filter\(isSafeRemembered\)/.test(text(f)), `${f}: bare .filter(isSafeRemembered) (E3)`);
+}
+// Device purity: each page's bundled catalog carries only its own device's package identities.
+{
+  const smkCat = JSON.parse(text("site/emulator/smk37/firmwares.json"));
+  assert.ok(smkCat.firmwares.length > 0 && smkCat.firmwares.every((f) => /^SMK-37[ A-Za-z]*_\d+$/.test(f.product || "")), "SMK-37 catalog is device-pure");
+  const fm1Cat = JSON.parse(text("site/emulator/firmwares.json"));
+  assert.ok(fm1Cat.firmwares.length > 0 && fm1Cat.firmwares.every((f) => /^FM-1_\d+$/.test(f.product || "")), "FM-1 catalog is device-pure");
+}
+
 const readme = text("README.md");
 {
   const claims = [...readme.matchAll(/(\d+) open-license firmwares built in/g), ...readme.matchAll(/(\d+) packages, newest first/g)];

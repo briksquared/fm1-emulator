@@ -80,10 +80,10 @@ try {
   let raw = JSON.parse(stored(radarKey) || "null");
   if (!Array.isArray(raw)) {
     const shared = JSON.parse(stored(sharedRadarKey) || stored(legacyRadarKey) || "[]");
-    raw = (Array.isArray(shared) ? shared : []).filter(isSafeRemembered);
+    raw = (Array.isArray(shared) ? shared : []).filter((e) => isSafeRemembered(e, DEVICE));
     if (raw.length) { try { localStorage.setItem(radarKey, JSON.stringify(raw)); } catch { /* quota */ } }
   }
-  radarRemembered = (Array.isArray(raw) ? raw : []).filter(isSafeRemembered);
+  radarRemembered = (Array.isArray(raw) ? raw : []).filter((e) => isSafeRemembered(e, DEVICE));
 } catch { /* discard malformed local data */ }
 const catalog = mergeCatalog(bundledCatalog, radarRemembered);
 await loadWindowsUsbPolicy();
@@ -311,8 +311,10 @@ async function packageOf(f) {
     return got;
   }
   const got = await fetchPackage(f);
-  if (f.remote && f.sha256 && await packageHash(got.bytes) !== f.sha256)
-    throw new Error(`${f.name}: downloaded package does not match the catalog checksum`);
+  // E10: verify every catalog package that carries a checksum, bundled included — never boot
+  // bytes (local, fallback, or live) that do not match the identity this build vouches for.
+  if (f.sha256 && (await packageHash(got.bytes)) !== f.sha256)
+    throw new Error(`${f.name}: the package that answered does not match this build's recorded checksum, so it was not started`);
   packages.set(f.id, got);
   noteVersion(f, got.version);
   return got;
@@ -1997,7 +1999,7 @@ document.getElementById("update-firmware").addEventListener("click", action(asyn
   if (running?.record.hash === hash) { saveMessage("Firmware is up to date"); return; }
   if (sessionLive()) await ensurePlaying();
 }));
-wireRadar({ bundledCatalog, radarRemembered, radarKey, legacyRadarKey, store });
+wireRadar({ bundledCatalog, radarRemembered, radarKey, legacyRadarKey, sharedRadarKey, store });
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden" && running) flushRunning().catch(saveFailure);
 });

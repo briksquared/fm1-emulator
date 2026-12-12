@@ -2,6 +2,8 @@
 // Cables are short cartoon patch cords; Livewire on the bay sets opacity / glow / fat / motion.
 (function () {
   "use strict";
+  // Device name for user-facing labels: "SMK-37" on the SMK-37 page, "FM-1" otherwise.
+  const DEV_NAME = document.documentElement.dataset.device === "smk37" ? "SMK-37" : "FM-1";
   const IO = [
     { pop: "midi-pop", btn: "midi-btn", id: "midi", label: "MIDI",  sub: "notes in",            color: "var(--ui-cable-midi, #9a9a9a)", keys: true },
     { pop: "tape-pop", btn: "tape-btn", id: "tape", label: "TAPE",  sub: "sample in · rec out", color: "var(--amber)" },
@@ -578,16 +580,76 @@
 
     // a small Flash button up in the header next to the firmware name: flashes the current firmware
     const flashBtn = el("button", "fm1-flash-btn"); flashBtn.type = "button"; flashBtn.id = "fm1-flash-btn";
-    flashBtn.innerHTML = "Flash"; flashBtn.title = "Flash the current firmware to a real FM-1";
+    flashBtn.innerHTML = "Flash"; flashBtn.title = `Flash the current firmware to a real ${DEV_NAME}`;
     flashBtn.onclick = () => {
       const inst = document.getElementById("inst-fw"), cur = document.getElementById("fw") && document.getElementById("fw").value;
       const fb = document.getElementById("inst-flash");
       if (inst && cur) { inst.value = cur; inst.dispatchEvent(new Event("change", { bubbles: true })); }
       if (fb) { fb.scrollIntoView({ block: "nearest" }); fb.click(); }
-      else alert("Flashing to a real FM-1 needs the desktop app or Chrome/Edge (WebSerial). The emulator itself runs everywhere.");
+      else alert(`Flashing to a real ${DEV_NAME} needs the desktop app or Chrome/Edge (WebSerial). The emulator itself runs everywhere.`);
     };
     const head = deck.querySelector(".deck-head");
-    (head || deck).appendChild(flashBtn);
+    const IS_SMK = document.documentElement.dataset.device === "smk37";
+    // The SMK-37 gets a dedicated flash menu above the machine instead of the small header button,
+    // so you never have to scroll down past the effects/modules to pick a firmware and flash it.
+    if (!IS_SMK) (head || deck).appendChild(flashBtn);
+    else {
+      const fcss = el("style"); fcss.textContent = `
+        .smk-flashbar{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--ui-surface,#17181b);border:1px solid var(--ui-line,#2a2c31)}
+        .smk-flashbar .smk-fb-eye{display:flex;align-items:center;gap:7px;font:600 11.5px/1 inherit;color:var(--ui-text2,#cfd4da);text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+        .smk-flashbar .smk-fb-eye i{width:8px;height:8px;border-radius:50%;background:var(--amber,#d8d8d8);box-shadow:0 0 8px var(--amber,#d8d8d8)}
+        .smk-flashbar .smk-fb-fw{flex:1 1 auto;min-width:0;background:var(--ui-pop,#0c0d0f);color:var(--ui-text,#e9edf2);border:1px solid var(--ui-line,#2a2c31);border-radius:8px;padding:7px 9px;font:inherit;cursor:pointer}
+        .smk-flashbar .smk-fb-go{flex:0 0 auto;background:var(--amber,#d8d8d8);color:var(--ui-on-accent,#111);border:0;border-radius:8px;padding:8px 16px;font:600 13px/1 inherit;cursor:pointer;white-space:nowrap}
+        .smk-flashbar .smk-fb-go:hover{filter:brightness(1.08)}
+        @media (max-width:620px){ .smk-flashbar{flex-wrap:wrap} .smk-flashbar .smk-fb-fw{flex-basis:100%} }`;
+      document.head.appendChild(fcss);
+      const fbar = el("div", "smk-flashbar");
+      const eye = el("span", "smk-fb-eye"); eye.innerHTML = `<i></i> Flash to a real SMK-37`;
+      const fwSel = el("select", "smk-fb-fw"); fwSel.title = "Firmware to flash to the SMK-37"; fwSel.setAttribute("aria-label", "Firmware to flash");
+      const go = el("button", "smk-fb-go"); go.type = "button"; go.textContent = "Flash…"; go.title = "Pick a firmware, then open the installer to flash it to a real SMK-37";
+      fbar.append(eye, fwSel, go);
+      const stageEl = deck.querySelector(".stage");
+      if (stageEl) deck.insertBefore(fbar, stageEl); else deck.insertBefore(fbar, deck.firstChild);
+      // mirror the installer's firmware list (#inst-fw), falling back to the play list (#fw)
+      const syncOptions = () => {
+        const inst = document.getElementById("inst-fw");
+        const src = (inst && inst.options.length) ? inst : document.getElementById("fw");
+        if (!src || !src.options.length) return;
+        const keep = fwSel.value;
+        fwSel.innerHTML = "";
+        for (const o of src.options) fwSel.add(new Option(o.textContent, o.value));
+        const cur = document.getElementById("fw") && document.getElementById("fw").value;
+        if (keep && [...fwSel.options].some((o) => o.value === keep)) fwSel.value = keep;
+        else if (cur && [...fwSel.options].some((o) => o.value === cur)) fwSel.value = cur;
+      };
+      syncOptions(); setTimeout(syncOptions, 1500);
+      fwSel.addEventListener("mousedown", syncOptions);
+      // Picking a firmware here also loads it on the screen (switch the running emulator), when that
+      // firmware is one the player can run. Driving #fw reboots the synth into it via its own handler.
+      fwSel.addEventListener("change", () => {
+        const id = fwSel.value;
+        const play = document.getElementById("fw");
+        if (play && play.value !== id && [...play.options].some((o) => o.value === id)) {
+          play.value = id;
+          play.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+      });
+      // Keep the bar showing whatever is actually on screen if the firmware is changed elsewhere.
+      const playSel = document.getElementById("fw");
+      if (playSel) playSel.addEventListener("change", () => {
+        if ([...fwSel.options].some((o) => o.value === playSel.value)) fwSel.value = playSel.value;
+      });
+      // Flash: push the pick into the installer, then open its flow (Check / safety / recovery live there)
+      go.onclick = () => {
+        const id = fwSel.value;
+        let ok = false; try { ok = window.FM1Install && window.FM1Install.followEmulator(id); } catch {}
+        const inst = document.getElementById("inst-fw");
+        if (!ok && inst && [...inst.options].some((o) => o.value === id)) { inst.value = id; inst.dispatchEvent(new Event("change", { bubbles: true })); }
+        const fb = document.getElementById("inst-flash");
+        if (fb) { try { fb.scrollIntoView({ block: "center", behavior: "smooth" }); } catch {} fb.click(); }
+        else alert(`Flashing to a real SMK-37 needs the desktop app or Chrome/Edge (WebSerial). The emulator itself runs everywhere.`);
+      };
+    }
 
     // Size sits in the header; cable looks live on the Livewire strip under the bay label.
     const ctls = el("div", "fm1-deck-ctls");
@@ -825,7 +887,9 @@
       mod.append(face, body);
       idRow.onclick = (e) => { e.preventDefault(); flip(); };
       idRow.onkeydown = (e) => {
-        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
+        // Enter/Space belong to this toggle: stop them here so they never reach the synth's global
+        // key handlers (a pad/button could otherwise fire while folding a module).
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); flip(); }
       };
       mods.appendChild(mod);
 

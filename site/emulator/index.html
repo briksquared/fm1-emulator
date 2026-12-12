@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="style.css?v=105">
+<link rel="stylesheet" href="style.css?v=112">
 <script src="ui-theme.js?v=4"></script>
 <script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.setAttribute("data-embed", "");</script>
 <script>try { if (sessionStorage.getItem("fm1.audio") === "1") document.documentElement.classList.add("fm1-session"); } catch {}</script>
@@ -28,6 +28,10 @@
 <header class="site">
   <div class="wrap">
     <a class="brand" href="./" title="FM-1 Emulator"><img class="logo worker-mark" src="worker-icon.png?v=2" alt="Worker" width="22" height="22"><span class="brand-name">FM-1</span></a>
+    <div class="device-switch" role="group" aria-label="Switch device">
+      <a href="./" data-dev="fm1">FM-1</a>
+      <a href="smk37/" data-dev="smk37">SMK-37</a>
+    </div>
     <nav class="sitenav" aria-label="Site" id="site-menu-host"></nav>
     <details class="site-more">
       <summary>More</summary>
@@ -50,6 +54,8 @@
         <p id="about"></p>
         <label id="fwlabel">Firmware <select id="fw" aria-label="Firmware"></select></label>
         <label>Clock <select id="mhz" aria-label="Emulated clock"></select></label>
+        <label title="Which flash chip to emulate. Early FM-1 units use Puya; 2026 units (logo on the front) use UC25HQ80. Firmware that only knows Puya can misbehave on a UC25 unit — saved settings vanish after power-off. Pick your unit's chip to preview that.">Flash chip <select id="chip" aria-label="Emulated flash chip"></select></label>
+        <label title="Flash read timing to emulate: Typical (datasheet typical) or Maximum (worst-case). Only applies when a flash chip is chosen above.">Chip timing <select id="timing" aria-label="Emulated flash timing"></select></label>
         <label title="A bigger buffer stops sound dropouts on slow devices; it adds a little delay to the keys">Audio buffer <select id="buf" aria-label="Audio buffer size"><option value="interactive">Low (snappy)</option><option value="playback">Large</option><option value="0.3">Largest</option></select></label>
         <div class="row">
           <label class="file">Open .fwsc… <input type="file" id="open"></label>
@@ -89,6 +95,13 @@
           <span id="title-fw" class="deck-fw" hidden></span>
         </h1>
         <span id="status">Preparing emulator…</span>
+        <span id="usbrec" hidden title="The firmware's master output streamed to the host over USB (device → host). Firmware that supports it, e.g. Felucca, offers this. Off by default to save CPU; press ⏻ to start the stream and show the level meter." style="display:inline-flex;gap:6px;align-items:center;margin-left:10px;font:11px/1 system-ui,sans-serif;opacity:.85;vertical-align:middle">
+          <span style="letter-spacing:.08em;opacity:.7">USB AUDIO</span>
+          <button id="usbrec-on" type="button" title="Start the device → host audio stream (off by default to save CPU)" style="background:none;border:1px solid #333;color:inherit;border-radius:4px;min-width:18px;height:16px;line-height:1;font-size:11px;cursor:pointer;padding:0 5px">⏻</button>
+          <span id="usbrec-bars" style="display:inline-flex;gap:3px;align-items:center"></span>
+          <button id="usbrec-btn" type="button" title="Record the USB stream to .wav" style="background:none;border:1px solid #333;color:inherit;border-radius:4px;min-width:18px;height:16px;line-height:1;font-size:11px;cursor:pointer;padding:0 3px">⏺</button>
+          <a id="usbrec-save" hidden download href="#" style="color:#b07cff;text-decoration:none;font-size:10px">save</a>
+        </span>
       </div>
       <div class="stage">
         <canvas id="panel" aria-label="FM-1 front panel"></canvas>
@@ -152,7 +165,7 @@
 
   <section id="firmwares" class="library" aria-labelledby="h-fw">
     <h2 id="h-fw">Firmwares</h2>
-    <p>277 unique, boot-checked packages with explicit open-source licenses from
+    <p><span id="fw-count">many</span> boot-checked, open-licensed packages from
       <a data-catalog-link="">the FM-1 community catalog ↗</a> plus independently verified GitHub releases.
       The desktop app keeps the bundled set offline; radar additions download only when selected.
       Closed or unlicensed firmwares are not redistributed here.</p>
@@ -416,12 +429,12 @@
 <script src="catalog-source.js?v=2"></script>
 <script src="issues.js?v=4"></script>
 <script src="overlay.js?v=80"></script>
-<script src="customize.js?v=66"></script>
+<script src="customize.js?v=67"></script>
 <script src="favorites.js?v=42"></script>
 <script src="catalog-revision.js?v=1"></script>
-<script src="gallery.js?v=74"></script>
+<script src="gallery.js?v=75"></script>
 <script src="shortcuts.js?v=5"></script>
-<script src="extras.js?v=73"></script>
+<script src="extras.js?v=74"></script>
 <script src="transport.js?v=5"></script>
 <script type="module" src="turbo.js?v=4"></script>
 <script src="wavrec.js?v=4"></script>
@@ -435,30 +448,30 @@
 <script src="scale.js?v=1"></script>
 <script src="assist.js?v=2"></script>
 <script src="notes.js?v=1"></script>
-<script src="fwinfo.js?v=5"></script>
+<script src="fwinfo.js?v=6"></script>
 <script src="audition.js?v=2"></script>
 <script src="palette.js?v=16"></script>
 <script src="panic.js?v=2"></script>
 <script src="focus-lcd.js?v=7"></script>
 <script src="play-bar.js?v=4"></script>
-<script src="host-panel.js?v=1"></script>
+<script src="host-panel.js?v=2"></script>
 <script src="fxcc.js?v=2"></script>
 <script src="session-io.js?v=1"></script>
 <script src="help.js?v=11"></script>
-<script src="howto.js?v=1"></script>
+<script src="howto.js?v=2"></script>
 <script src="middrop.js?v=2"></script>
 <script src="midiplayer.js?v=65"></script>
-<script src="keys.js?v=86"></script>
+<script src="keys.js?v=88"></script>
 <script src="recorder.js?v=11"></script>
 <script src="tape.js?v=70"></script>
 <script src="banks.js?v=66"></script>
 <script src="stickers.js?v=84"></script>
 <script src="toolgroup.js?v=10"></script>
 <script src="rack-gens.js?v=6"></script>
-<script src="deck.js?v=118"></script>
+<script src="deck.js?v=120"></script>
 <script src="loader.js?v=2"></script>
-<script type="module" src="main.js?v=117"></script>
-<script type="module" src="install.js?v=101"></script>
+<script type="module" src="main.js?v=128"></script>
+<script type="module" src="install.js?v=106"></script>
 <script type="module" src="layout.js?v=3"></script>
 </body>
 </html>

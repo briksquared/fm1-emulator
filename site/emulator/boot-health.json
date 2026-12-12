@@ -1,0 +1,891 @@
+{
+  "note": "Headless boot check per firmware, used by the gallery. \"ok\" means the firmware booted in the emulator core, produced audio and lit the screen during a ~0.5s render. It is not a functional test of the firmware. Run 2026-12-11 on the release core; firmwares without an entry have not been boot-checked yet.",
+  "checked": "2026-12-11",
+  "core": "8654924abb39f4fb",
+  "seconds": 0.5,
+  "clock": 100,
+  "counts": {
+    "ok": 267,
+    "blank": 13,
+    "silent": 6
+  },
+  "entries": {
+    "spampy": {
+      "status": "ok"
+    },
+    "jiant": {
+      "status": "ok"
+    },
+    "matryoshka": {
+      "status": "ok"
+    },
+    "abyss": {
+      "status": "ok"
+    },
+    "manifold": {
+      "status": "ok"
+    },
+    "felucca": {
+      "status": "ok"
+    },
+    "niagara": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "poly5": {
+      "status": "ok"
+    },
+    "aisling": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "bourdon": {
+      "status": "ok"
+    },
+    "frodhes": {
+      "status": "ok"
+    },
+    "optimist": {
+      "status": "ok"
+    },
+    "coralflower": {
+      "status": "ok"
+    },
+    "loom": {
+      "status": "ok"
+    },
+    "nyma": {
+      "status": "ok"
+    },
+    "mutable": {
+      "status": "ok"
+    },
+    "chimes": {
+      "status": "ok"
+    },
+    "fm1dock": {
+      "status": "ok"
+    },
+    "rainbow": {
+      "status": "ok"
+    },
+    "dub": {
+      "status": "ok"
+    },
+    "caravel": {
+      "status": "ok"
+    },
+    "a22": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "fiendbox": {
+      "status": "ok"
+    },
+    "freitakt": {
+      "status": "ok"
+    },
+    "frasil": {
+      "status": "ok"
+    },
+    "drift": {
+      "status": "ok"
+    },
+    "drumtonic": {
+      "status": "silent",
+      "note": "Boot check 2026-12-11: the screen drew but it produced no audio in the emulator. Some firmwares wait for a clock or a note — try it here before flashing."
+    },
+    "textura": {
+      "status": "ok"
+    },
+    "kitten": {
+      "status": "ok"
+    },
+    "kwasub": {
+      "status": "ok"
+    },
+    "ruido": {
+      "status": "ok"
+    },
+    "duell": {
+      "status": "ok"
+    },
+    "araminta": {
+      "status": "ok"
+    },
+    "rupture": {
+      "status": "ok"
+    },
+    "tono": {
+      "status": "ok"
+    },
+    "hyp1": {
+      "status": "ok"
+    },
+    "arctic": {
+      "status": "ok"
+    },
+    "rhinotiger": {
+      "status": "ok"
+    },
+    "hawkchua": {
+      "status": "ok"
+    },
+    "sidou": {
+      "status": "ok"
+    },
+    "remotefm1": {
+      "status": "silent",
+      "note": "Boot check 2026-12-11: the screen drew but it produced no audio in the emulator. Some firmwares wait for a clock or a note — try it here before flashing."
+    },
+    "obervave": {
+      "status": "ok"
+    },
+    "castletunia": {
+      "status": "ok"
+    },
+    "bigorna": {
+      "status": "ok"
+    },
+    "tonitor": {
+      "status": "ok"
+    },
+    "fm1trax": {
+      "status": "ok"
+    },
+    "elixir": {
+      "status": "ok"
+    },
+    "tessera": {
+      "status": "ok"
+    },
+    "penumbra": {
+      "status": "ok"
+    },
+    "grimm": {
+      "status": "ok"
+    },
+    "obscuraline": {
+      "status": "ok"
+    },
+    "ctl": {
+      "status": "ok"
+    },
+    "polly": {
+      "status": "ok"
+    },
+    "x0x": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "amb": {
+      "status": "ok"
+    },
+    "fomni": {
+      "status": "ok"
+    },
+    "artihive": {
+      "status": "ok"
+    },
+    "ravel": {
+      "status": "ok"
+    },
+    "piterfly": {
+      "status": "ok"
+    },
+    "zp12": {
+      "status": "ok"
+    },
+    "sloopdx": {
+      "status": "ok"
+    },
+    "shineon": {
+      "status": "ok"
+    },
+    "h1": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "quartet": {
+      "status": "ok"
+    },
+    "plissken": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "beetleblue": {
+      "status": "ok"
+    },
+    "b1": {
+      "status": "ok"
+    },
+    "beetle": {
+      "status": "ok"
+    },
+    "quartz": {
+      "status": "ok"
+    },
+    "dinghy": {
+      "status": "ok"
+    },
+    "ghoulbox": {
+      "status": "ok"
+    },
+    "perf1": {
+      "status": "ok"
+    },
+    "scintilla": {
+      "status": "ok"
+    },
+    "gabberkix": {
+      "status": "ok"
+    },
+    "skiff": {
+      "status": "ok"
+    },
+    "bonbloop": {
+      "status": "ok"
+    },
+    "coqui": {
+      "status": "ok"
+    },
+    "fmy262": {
+      "status": "ok"
+    },
+    "choralroot": {
+      "status": "ok"
+    },
+    "bytemania": {
+      "status": "ok"
+    },
+    "ombak": {
+      "status": "ok"
+    },
+    "choppah": {
+      "status": "ok"
+    },
+    "fernbedienung": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "boopbox": {
+      "status": "ok"
+    },
+    "karma": {
+      "status": "ok"
+    },
+    "viber": {
+      "status": "ok"
+    },
+    "ravefm2": {
+      "status": "ok"
+    },
+    "estampie": {
+      "status": "ok"
+    },
+    "nauclerus": {
+      "status": "ok"
+    },
+    "mope1": {
+      "status": "ok"
+    },
+    "fmav1": {
+      "status": "ok"
+    },
+    "u0u": {
+      "status": "ok"
+    },
+    "mono2k": {
+      "status": "ok"
+    },
+    "kriechstrom": {
+      "status": "ok"
+    },
+    "delrio": {
+      "status": "ok"
+    },
+    "fumi": {
+      "status": "ok"
+    },
+    "affine": {
+      "status": "ok"
+    },
+    "deepfield": {
+      "status": "ok"
+    },
+    "conductor": {
+      "status": "ok"
+    },
+    "beiwagen": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "fmini": {
+      "status": "ok"
+    },
+    "kittenrack": {
+      "status": "ok"
+    },
+    "adrift": {
+      "status": "ok"
+    },
+    "demake": {
+      "status": "ok"
+    },
+    "fizz": {
+      "status": "ok"
+    },
+    "amenity": {
+      "status": "ok"
+    },
+    "fmlarynx": {
+      "status": "ok"
+    },
+    "nachtfahrt": {
+      "status": "ok"
+    },
+    "fm106": {
+      "status": "ok"
+    },
+    "tack": {
+      "status": "ok"
+    },
+    "dark1": {
+      "status": "ok"
+    },
+    "smileyface": {
+      "status": "ok"
+    },
+    "chipbox": {
+      "status": "ok"
+    },
+    "clavioline": {
+      "status": "ok"
+    },
+    "vector37": {
+      "status": "ok"
+    },
+    "xmod": {
+      "status": "ok"
+    },
+    "s1vave": {
+      "status": "ok"
+    },
+    "sill": {
+      "status": "ok"
+    },
+    "tuna": {
+      "status": "ok"
+    },
+    "veffbox": {
+      "status": "ok"
+    },
+    "sid1": {
+      "status": "ok"
+    },
+    "opn1": {
+      "status": "ok"
+    },
+    "splitmilk": {
+      "status": "ok"
+    },
+    "bocjuhn": {
+      "status": "ok"
+    },
+    "rambeaver": {
+      "status": "ok"
+    },
+    "trumpagotchi": {
+      "status": "ok"
+    },
+    "fmel": {
+      "status": "ok"
+    },
+    "fomajam": {
+      "status": "ok"
+    },
+    "fimba": {
+      "status": "ok"
+    },
+    "kawa": {
+      "status": "ok"
+    },
+    "fm1wheel": {
+      "status": "ok"
+    },
+    "og-synth-source": {
+      "status": "ok"
+    },
+    "saadet": {
+      "status": "ok"
+    },
+    "patchwerk": {
+      "status": "ok"
+    },
+    "flyfish": {
+      "status": "ok"
+    },
+    "daurade": {
+      "status": "ok"
+    },
+    "lsdjburrito": {
+      "status": "silent",
+      "note": "Boot check 2026-12-11: the screen drew but it produced no audio in the emulator. Some firmwares wait for a clock or a note — try it here before flashing."
+    },
+    "fm1-ripple": {
+      "status": "ok"
+    },
+    "fm1gm": {
+      "status": "ok"
+    },
+    "purplemonkey": {
+      "status": "ok"
+    },
+    "midimon": {
+      "status": "ok"
+    },
+    "oplbend-tracker": {
+      "status": "ok"
+    },
+    "vibe-link": {
+      "status": "ok"
+    },
+    "fm1-radio": {
+      "status": "ok"
+    },
+    "rhythmer": {
+      "status": "ok"
+    },
+    "sidj": {
+      "status": "ok"
+    },
+    "dx747": {
+      "status": "ok"
+    },
+    "cultbox": {
+      "status": "ok"
+    },
+    "monk": {
+      "status": "ok"
+    },
+    "min1": {
+      "status": "ok"
+    },
+    "makohai": {
+      "status": "ok"
+    },
+    "jan3000-m-wave-firmware": {
+      "status": "ok"
+    },
+    "fm1-mighty-arp": {
+      "status": "ok"
+    },
+    "miku-fm1": {
+      "status": "ok"
+    },
+    "miaou": {
+      "status": "ok"
+    },
+    "orbit": {
+      "status": "ok"
+    },
+    "fm1-maestro": {
+      "status": "ok"
+    },
+    "dungeontracker": {
+      "status": "ok"
+    },
+    "sloop": {
+      "status": "ok"
+    },
+    "clipper": {
+      "status": "ok"
+    },
+    "fm1-gio": {
+      "status": "ok"
+    },
+    "386dx": {
+      "status": "ok"
+    },
+    "clatter": {
+      "status": "ok"
+    },
+    "hortator": {
+      "status": "ok"
+    },
+    "hortator-bt": {
+      "status": "ok"
+    },
+    "blop": {
+      "status": "ok"
+    },
+    "synthmaven": {
+      "status": "ok"
+    },
+    "fm1-yoga": {
+      "status": "ok"
+    },
+    "sqrl-1": {
+      "status": "ok"
+    },
+    "nmsfm": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "analogbeast": {
+      "status": "ok"
+    },
+    "melodee": {
+      "status": "ok"
+    },
+    "quadro-fm1": {
+      "status": "ok"
+    },
+    "luxr": {
+      "status": "ok"
+    },
+    "fm1quest": {
+      "status": "ok"
+    },
+    "quasar": {
+      "status": "ok"
+    },
+    "wanderer": {
+      "status": "ok"
+    },
+    "moondaw-fm1": {
+      "status": "ok"
+    },
+    "lax32": {
+      "status": "ok"
+    },
+    "grana-fm1": {
+      "status": "ok"
+    },
+    "fm1-x0x-acultur8": {
+      "status": "ok"
+    },
+    "fmfm": {
+      "status": "ok"
+    },
+    "arcturus": {
+      "status": "ok"
+    },
+    "fm-1-impressionism": {
+      "status": "ok"
+    },
+    "keystep-one": {
+      "status": "ok"
+    },
+    "bass-something-2": {
+      "status": "ok"
+    },
+    "theory1": {
+      "status": "ok"
+    },
+    "red-mass-vampire-os-for-m-vave-fm1": {
+      "status": "ok"
+    },
+    "tidepool-fm1": {
+      "status": "ok"
+    },
+    "typhoon-fm1": {
+      "status": "ok"
+    },
+    "openifw-fm1": {
+      "status": "ok"
+    },
+    "fm1-nc-companion": {
+      "status": "ok"
+    },
+    "numetal-skratchmaster-pro-fm1": {
+      "status": "ok"
+    },
+    "cyma-1": {
+      "status": "ok"
+    },
+    "synthesthetic": {
+      "status": "ok"
+    },
+    "etch": {
+      "status": "ok"
+    },
+    "j6": {
+      "status": "ok"
+    },
+    "cinco": {
+      "status": "ok"
+    },
+    "felucca-opx": {
+      "status": "ok"
+    },
+    "norilsk": {
+      "status": "ok"
+    },
+    "jam": {
+      "status": "ok"
+    },
+    "carnac": {
+      "status": "ok"
+    },
+    "prysm": {
+      "status": "ok"
+    },
+    "dwnlo": {
+      "status": "ok"
+    },
+    "fm1-boardwalk": {
+      "status": "ok"
+    },
+    "orangecat": {
+      "status": "ok"
+    },
+    "ptfm": {
+      "status": "ok"
+    },
+    "spellbox": {
+      "status": "ok"
+    },
+    "fm1-synthdef": {
+      "status": "ok"
+    },
+    "forge-five": {
+      "status": "ok"
+    },
+    "fm1-windsynth": {
+      "status": "ok"
+    },
+    "dreadnought": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "mnm1": {
+      "status": "ok"
+    },
+    "berlinan": {
+      "status": "ok"
+    },
+    "crepuscular-homunculus": {
+      "status": "ok"
+    },
+    "guitchordi": {
+      "status": "ok"
+    },
+    "gammawave": {
+      "status": "ok"
+    },
+    "golana": {
+      "status": "ok"
+    },
+    "minitone": {
+      "status": "ok"
+    },
+    "modular-one": {
+      "status": "ok"
+    },
+    "mini-vision": {
+      "status": "ok"
+    },
+    "tastywaves": {
+      "status": "ok"
+    },
+    "fm1-field": {
+      "status": "ok"
+    },
+    "fm1sid": {
+      "status": "ok"
+    },
+    "tonic-fm1": {
+      "status": "ok"
+    },
+    "uta-box": {
+      "status": "ok"
+    },
+    "monohull": {
+      "status": "ok"
+    },
+    "function-acid-fw": {
+      "status": "ok"
+    },
+    "picovave": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "oplbox": {
+      "status": "ok"
+    },
+    "bongo-cat-studio": {
+      "status": "ok"
+    },
+    "fm1-luogu": {
+      "status": "ok"
+    },
+    "fart": {
+      "status": "ok"
+    },
+    "tribe": {
+      "status": "ok"
+    },
+    "pulhra": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "cs1": {
+      "status": "ok"
+    },
+    "modelar": {
+      "status": "ok"
+    },
+    "fmdj": {
+      "status": "ok"
+    },
+    "brutal-fm": {
+      "status": "ok"
+    },
+    "hera": {
+      "status": "ok"
+    },
+    "launchparty-fm1": {
+      "status": "ok"
+    },
+    "zen": {
+      "status": "ok"
+    },
+    "pigeon": {
+      "status": "ok"
+    },
+    "nightfall-fm1": {
+      "status": "ok"
+    },
+    "haunted-fm1": {
+      "status": "ok"
+    },
+    "gnomad-firmware": {
+      "status": "ok"
+    },
+    "mc1": {
+      "status": "ok"
+    },
+    "trireme-fm1": {
+      "status": "silent",
+      "note": "Boot check 2026-12-11: the screen drew but it produced no audio in the emulator. Some firmwares wait for a clock or a note — try it here before flashing."
+    },
+    "notesorcery": {
+      "status": "ok"
+    },
+    "morpheus": {
+      "status": "ok"
+    },
+    "fm1-trio": {
+      "status": "ok"
+    },
+    "ravel-fm1": {
+      "status": "ok"
+    },
+    "kidboy-firmware": {
+      "status": "ok"
+    },
+    "selva1": {
+      "status": "ok"
+    },
+    "fm-lab": {
+      "status": "ok"
+    },
+    "bop-1": {
+      "status": "ok"
+    },
+    "cutador": {
+      "status": "ok"
+    },
+    "loomfm1": {
+      "status": "ok"
+    },
+    "x0xrmx": {
+      "status": "blank",
+      "note": "Boot check 2026-12-11: it played audio but the screen stayed blank or nearly blank. Some firmwares use dark or minimal screens, so it may still be working — try it here to see."
+    },
+    "transitfm1": {
+      "status": "silent",
+      "note": "Boot check 2026-12-11: the screen drew but it produced no audio in the emulator. Some firmwares wait for a clock or a note — try it here before flashing."
+    },
+    "ambwave": {
+      "status": "ok"
+    },
+    "rom-1": {
+      "status": "ok"
+    },
+    "gator": {
+      "status": "ok"
+    },
+    "bunker": {
+      "status": "ok"
+    },
+    "golanadz": {
+      "status": "ok"
+    },
+    "amb-1-evolved": {
+      "status": "ok"
+    },
+    "fm1dnbchatgpt": {
+      "status": "ok"
+    },
+    "crt-4": {
+      "status": "ok"
+    },
+    "lcd-4": {
+      "status": "ok"
+    },
+    "ind-1": {
+      "status": "ok"
+    },
+    "seq-4": {
+      "status": "ok"
+    },
+    "jangada": {
+      "status": "ok"
+    },
+    "fantasma": {
+      "status": "ok"
+    },
+    "maku": {
+      "status": "ok"
+    },
+    "fm1-mocky": {
+      "status": "silent",
+      "note": "Boot check 2026-12-11: the screen drew but it produced no audio in the emulator. Some firmwares wait for a clock or a note — try it here before flashing."
+    },
+    "noizdemons": {
+      "status": "ok"
+    },
+    "winampfm": {
+      "status": "ok"
+    },
+    "unholy": {
+      "status": "ok"
+    },
+    "choralrootj-6": {
+      "status": "ok"
+    },
+    "sardab": {
+      "status": "ok"
+    },
+    "chord": {
+      "status": "ok"
+    },
+    "waveloop": {
+      "status": "ok"
+    },
+    "sloopbanks": {
+      "status": "ok"
+    },
+    "floyd": {
+      "status": "ok"
+    },
+    "salt": {
+      "status": "ok"
+    },
+    "fm1doom": {
+      "status": "ok"
+    }
+  }
+}

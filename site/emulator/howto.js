@@ -2,6 +2,12 @@
 (function () {
   "use strict";
 
+  // Device name for user-facing labels. The SECTIONS copy is written "FM-1"; on the SMK-37
+  // page dn() flips the device name while keeping the "FM-1 Emulator" app name and the
+  // "FM-1 SID" playground proper noun intact.
+  const DN = document.documentElement.dataset.device === "smk37" ? "SMK-37" : "FM-1";
+  const dn = (t) => DN === "FM-1" ? t : String(t).replace(/FM-1(?! Emulator| SID)/g, DN);
+
   const SECTIONS = [
     {
       id: "quick",
@@ -204,7 +210,7 @@
       const sec = SECTIONS.find((s) => s.id === id) || SECTIONS[0];
       cur = sec.id;
       for (const b of toc.querySelectorAll("button")) b.classList.toggle("on", b.dataset.id === cur);
-      main.innerHTML = `<h3>${sec.title}</h3>${sec.body}`;
+      main.innerHTML = `<h3>${dn(sec.title)}</h3>${dn(sec.body)}`;
       main.scrollTop = 0;
     }
 
@@ -212,7 +218,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.dataset.id = s.id;
-      b.textContent = s.title;
+      b.textContent = dn(s.title);
       b.onclick = () => show(s.id);
       toc.appendChild(b);
     }

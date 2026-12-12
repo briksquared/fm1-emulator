@@ -3,6 +3,8 @@
 // MIDI before the normal play path when a host mode is selected.
 (function () {
   "use strict";
+  // Device name for user-facing labels: "SMK-37" on the SMK-37 page, "FM-1" otherwise.
+  const DEV_NAME = document.documentElement.dataset.device === "smk37" ? "SMK-37" : "FM-1";
   const KEY = "fm1.hostpanel.v1";
   const MODES = [
     { id: "off", label: "Off — normal MIDI in" },
@@ -148,7 +150,7 @@
     const btn = document.createElement("a");
     btn.href = "#"; btn.id = "hostpanel-btn"; btn.className = "sitelink";
     btn.textContent = "Panel host";
-    btn.title = "Use a real FM-1 as this emulator’s panel over MIDI";
+    btn.title = `Use a real ${DEV_NAME} as this emulator’s panel over MIDI`;
     const host = document.querySelector(".sitenav") || document.querySelector("header.site .wrap");
     if (host) host.appendChild(btn);
 

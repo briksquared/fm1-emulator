@@ -4,6 +4,8 @@
 (function () {
   "use strict";
   const SKIN_KEY = "fm1.skin";
+  // Which device's page this is — picks the hardware-colourway group below.
+  const DEVICE = document.documentElement.dataset.device === "smk37" ? "smk37" : "fm1";
 
   // --- colour helpers ---
   const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
@@ -23,7 +25,7 @@
     { label: "Knob glow",        get: (s) => s.knob_glow,   set: (c) => ({ knob_glow: c }) },
     { label: "Keys",             get: (s) => s.key_top,     set: (c) => ({ key_top: c, key_bot: dk(c, 0.7) }) },
     { label: "Key ridge",        get: (s) => s.key_line,    set: (c) => ({ key_line: c }) },
-    { label: "Key glow (touch)", get: (s) => s.key_lit,     set: (c) => ({ key_lit: c }) },
+    { label: "Key light",        get: (s) => s.key_lit,     set: (c) => ({ key_lit: c }) },
     { label: "Buttons",          get: (s) => s.btn_top,     set: (c) => ({ btn_top: c, btn_bot: dk(c, 0.7) }) },
     { label: "Button text",      get: (s) => s.btn_ink,     set: (c) => ({ btn_ink: c }) },
     { label: "PLAY / REC",       get: (s) => s.green,       set: (c) => ({ green: c }) },
@@ -48,6 +50,15 @@
     "FM-1 White / Green": { ...WHITE, key_top: "#78b73a", key_bot: "#4a7420", key_line: "#a2db6a", key_lit: "#eaf8d6", amber: "#4a7420", knob_glow: "#78b73a" },
     "FM-1 White / Grey": { ...WHITE, key_top: "#8a8f98", key_bot: "#565a62", key_line: "#b4b9c2", key_lit: "#eef1f5", amber: "#565a62", knob_glow: "#8a8f98" },
     "FM-1 White / Blue": { ...WHITE, key_top: "#2f5fbf", key_bot: "#1a3a7a", key_line: "#6a92e0", key_lit: "#dde8ff", amber: "#1a3a7a", knob_glow: "#2f5fbf" },
+    // --- the SMK-37's real factory colourways, verified against live M-VAVE listings on
+    //     AliExpress (Dec 2026): Black, White, the Grey-Orange "color edition" (grey chassis +
+    //     orange keys — the hero look), and Red. key_top drives the on-screen keybed too, so Black
+    //     reads black-on-black and Grey-Orange gets its orange keys; a skin that leaves key_top at
+    //     the stock grey keeps the default white piano keys (so Red stays red body + white keys). ---
+    "SMK-37 Black": { body_top: "#141414", body_bot: "#0a0a0a", tray: "#101010", silk: "#9a9a9a", key_top: "#141414", key_bot: "#070707", key_line: "#2e2e2e", key_lit: "#e8e8e8", amber: "#d8d8d8", knob_glow: "#d8d8d8" },
+    "SMK-37 White": { ...WHITE, key_top: "#efece4", key_bot: "#d8d4c8", key_line: "#b4b0a4", key_lit: "#ffffff", amber: "#4a4840", knob_glow: "#8a8680" },
+    "SMK-37 Grey-Orange": { body_top: "#6e7278", body_bot: "#45484d", tray: "#5a5d62", silk: "#201a14", btn_top: "#7a7e84", btn_bot: "#55585d", btn_ink: "#201a14", key_top: "#f26a1f", key_bot: "#b2460f", key_line: "#ff9a56", key_lit: "#ffd8bf", knob_skirt_a: "#45484d", knob_skirt_b: "#6e7278", knob_cap_a: "#55585d", knob_cap_b: "#82868c", knob_glow: "#f26a1f", amber: "#f26a1f", bezel_a: "#2a2a2e", bezel_b: "#161619" },
+    "SMK-37 Red": { body_top: "#9a1f24", body_bot: "#5e1216", tray: "#7a181c", amber: "#ff6a6a", knob_glow: "#d24a4a" },
     // --- the house looks (default public skin is anthracite / mono; orange stays optional) ---
     "Anthracite keys": { body_top: "#141414", key_top: "#3a3a3a", key_bot: "#1c1c1c", key_line: "#6e6e6e", key_lit: "#e8e8e8", amber: "#d8d8d8", knob_glow: "#d8d8d8" },
     "Electro Orange": { body_top: "#141414", key_top: "#fa5400", key_bot: "#b23c00", key_line: "#ff8a3a", key_lit: "#ffd0a0", amber: "#fa5400", knob_glow: "#fa5400", green: "#62d36e" },
@@ -71,15 +82,29 @@
     "Royal": { body_top: "#0f0c16", silk: "#d8cfe8", key_top: "#6d3cff", key_bot: "#3e1f9a", key_line: "#a07aff", key_lit: "#e0d0ff", amber: "#d4a537", knob_glow: "#d4a537", green: "#d4a537" },
     "Carbon": { body_top: "#121315", body_bot: "#070808", silk: "#9aa0a8", key_top: "#4a4d52", key_bot: "#2e3034", key_line: "#6d7178", key_lit: "#aeb4bd", amber: "#aeb4bd", knob_glow: "#8a9099", green: "#8a9099" },
     "Bone (light shell)": { room: "#161514", body_top: "#d8d4c8", body_bot: "#b6b1a2", tray: "#c9c4b6", silk: "#2a2824", btn_top: "#e8e4d8", btn_bot: "#cfcabb", btn_ink: "#4a4840", key_top: "#2a2826", key_bot: "#161514", key_line: "#55514a", key_lit: "#fa5400", amber: "#c24a0a", knob_skirt_a: "#b6b1a2", knob_skirt_b: "#d8d4c8", knob_cap_a: "#cfcabb", knob_cap_b: "#efece2", knob_glow: "#fa5400", bezel_a: "#2a2824", bezel_b: "#1a1917" },
+    // --- keybed looks: colourways that play to the 37-key piano bed (key_top paints the keys) ---
+    "Ivory": { room: "#0e0c0a", body_top: "#241c14", body_bot: "#140f0a", tray: "#1a140e", silk: "#c9bfa6", key_top: "#f2ead6", key_bot: "#d4cab0", key_line: "#fff8e8", key_lit: "#ffffff", amber: "#c88a3a", knob_glow: "#c88a3a", bezel_a: "#1a140e", bezel_b: "#100c08" },
+    "Tuxedo": { room: "#000000", body_top: "#0a0a0b", body_bot: "#050506", tray: "#090909", silk: "#c8c8c8", key_top: "#f4f4f2", key_bot: "#d4d4d2", key_line: "#ffffff", key_lit: "#ffffff", amber: "#e8e8e8", knob_glow: "#c8c8c8", bezel_a: "#0c0c0d", bezel_b: "#080809" },
+    "UV Reactive": { room: "#000000", body_top: "#0b0710", body_bot: "#050308", tray: "#080510", silk: "#b89ae0", key_top: "#8b2fff", key_bot: "#4e168a", key_line: "#c48bff", key_lit: "#e8d0ff", amber: "#b06cff", knob_glow: "#8b2fff", green: "#b06cff", bezel_a: "#0a0612", bezel_b: "#060309" },
+    "Rhodes": { room: "#120d08", body_top: "#1a130c", body_bot: "#0e0a06", tray: "#15100a", silk: "#d8c49a", key_top: "#caa15a", key_bot: "#8a6a30", key_line: "#e4c488", key_lit: "#fff0cc", amber: "#e0a84a", knob_glow: "#caa15a", bezel_a: "#140f0a", bezel_b: "#0d0906" },
+    "Copper": { body_top: "#140e0b", key_top: "#c9743a", key_bot: "#8a4820", key_line: "#e89a66", key_lit: "#ffd8bf", amber: "#c9743a", knob_glow: "#c9743a" },
+    "Mint": { body_top: "#0e1512", key_top: "#7fe0b4", key_bot: "#4a9e78", key_line: "#aef0d4", key_lit: "#e0fff0", amber: "#7fe0b4", knob_glow: "#7fe0b4", green: "#7fe0b4" },
+    "Blossom": { room: "#14100e", body_top: "#1a1418", body_bot: "#0f0b0d", silk: "#e8c4d2", key_top: "#ffb8cf", key_bot: "#c87092", key_line: "#ffd8e6", key_lit: "#fff0f6", amber: "#ff8ab0", knob_glow: "#ffb8cf" },
+    "Slate": { body_top: "#121519", key_top: "#5a6b80", key_bot: "#39485a", key_line: "#8aa0b8", key_lit: "#d0dced", amber: "#8aa0b8", knob_glow: "#5a6b80" },
   };
 
-  // how the presets are grouped in the dropdown (names must match PRESETS keys)
+  // how the presets are grouped in the dropdown (names must match PRESETS keys). The first group is
+  // the device's own hardware colourways — the SMK-37 page shows the SMK-37's, the FM-1 page the FM-1's.
+  const HW_GROUP = DEVICE === "smk37"
+    ? ["Factory colours", ["SMK-37 Black", "SMK-37 White", "SMK-37 Grey-Orange", "SMK-37 Red"]]
+    : ["FM-1 hardware colours", ["FM-1 Black", "FM-1 Orange", "FM-1 Green", "FM-1 Navy", "FM-1 Purple", "FM-1 Grey", "FM-1 Brown", "FM-1 Pink", "FM-1 White / Green", "FM-1 White / Grey", "FM-1 White / Blue"]];
   const GROUPS = [
-    ["FM-1 hardware colours", ["FM-1 Black", "FM-1 Orange", "FM-1 Green", "FM-1 Navy", "FM-1 Purple", "FM-1 Grey", "FM-1 Brown", "FM-1 Pink", "FM-1 White / Green", "FM-1 White / Grey", "FM-1 White / Blue"]],
+    HW_GROUP,
     ["House looks", ["Anthracite keys", "Electro Orange", "Blackout"]],
     ["Neon / synth", ["Nike Volt", "Miami", "Vaporwave", "Sunset", "Infrared"]],
     ["Jewel tones", ["Crimson", "Cobalt", "Emerald", "Lagoon", "Amethyst", "Stealth Green", "Ice"]],
     ["Luxe / light", ["Gold on Black", "Royal", "Carbon", "Bone (light shell)"]],
+    ["Keybed looks", ["Ivory", "Tuxedo", "UV Reactive", "Rhodes", "Copper", "Mint", "Blossom", "Slate"]],
   ];
 
   function injectStyles() {
@@ -275,6 +300,20 @@
       inputs.push({ ctl, inp });
     }
     const rebuildInputs = () => { for (const { ctl, inp } of inputs) inp.value = ctl.get(skin) || "#000000"; };
+
+    // one-tap swatches for the key-light colour — the colour a played key (and the lit controls)
+    // glow in. Sets key_lit; the "Key light" picker above still takes any custom colour.
+    body.insertAdjacentHTML("beforeend", `<div class="sec">Key light colour</div>`);
+    const GLOWS = [["White", "#e8e8e8"], ["Red", "#ff2a2a"], ["Orange", "#ff7a1a"], ["Volt", "#d7ff2e"], ["UV", "#b06cff"], ["Cyan", "#22e0d6"], ["Green", "#54e06a"]];
+    const glowRow = document.createElement("div"); glowRow.className = "decal-row"; glowRow.style.flexWrap = "wrap";
+    for (const [name, col] of GLOWS) {
+      const b = document.createElement("button"); b.className = "glow-sw"; b.title = name;
+      b.style.cssText = "display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line,#3a3a3a);border-radius:6px;padding:4px 9px;font-size:11px";
+      b.innerHTML = `<span style="width:12px;height:12px;border-radius:50%;background:${col};box-shadow:0 0 7px ${col}"></span>${name}`;
+      b.onclick = () => { skin = { ...skin, key_lit: col }; apply(); persist(); rebuildInputs(); sel.value = ""; };
+      glowRow.appendChild(b);
+    }
+    body.appendChild(glowRow);
 
     // picture on the case (added to the shared overlay layer; any number allowed)
     body.insertAdjacentHTML("beforeend", `<div class="sec">Picture on the case</div>

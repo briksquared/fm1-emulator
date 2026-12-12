@@ -15,6 +15,8 @@ const manual = JSON.parse(readFileSync(resolve(root, "ci", "manual-firmwares.jso
 const excludedHub = new Map(Object.entries({
   bb1: "emulated CPU halts with blank LCD in the full boot audit",
   bubba: "LCD remains blank in the full boot audit",
+  aurora: "Hub id collision: the Hub aurora (Andrew D'Amelio v1.4, FM-1_9441126, 2026-11-26) is a different firmware from the reviewed bundled AURORA 0.9.1 (twochannels, FM-1_4747) in ci/manual-firmwares.json, which ci/verify.mjs pins as a canary; the Hub listing is held until the collision is resolved",
+  felucca8: "Hub lists byte-identical bytes under felucca8 and argo (sha256 169be1af89b5e5b4, both v1.8.7, published 2026-12-08); argo (echoe/argo_fm1, FM-1_050) is the canonical listing, and duplicate bytes violate the unique-bytes rule",
 }));
 
 function sha256(bytes) {

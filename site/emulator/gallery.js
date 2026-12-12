@@ -52,7 +52,7 @@
     const HEALTH = (healthDoc && healthDoc.entries) || {};
     // Labels state what was measured, not a verdict on the firmware: the check
     // is headless, and a heavy firmware can be fine interactively.
-    const HEALTH_LABEL = { halts: "Halts here", blank: "No screen in test", slow: "Too slow to test", error: "Audit error" };
+    const HEALTH_LABEL = { halts: "Halts here", blank: "No screen in test", slow: "Too slow to test", error: "Audit error", silent: "No audio in test" };
     const health = (f) => HEALTH[f.id] || null;
     const healthy = (f) => { const h = health(f); return !h || h.status === "ok" || h.status === "slow"; };
     const fws = cat.firmwares.filter((f) => f.id && f.id !== "local" && f.package);
@@ -338,7 +338,7 @@
       /* Boot health: a firmware that will not run here is dimmed but still
          loadable — the check is headless, so it is a warning, not a verdict. */
       .gal-health{font:600 10px 'Space Mono',monospace;border-radius:5px;padding:1px 6px}
-      .gal-health.halts,.gal-health.blank,.gal-health.error{color:#ffc9c9;background:#331a1c;border:1px solid #5d2a2e}
+      .gal-health.halts,.gal-health.blank,.gal-health.error,.gal-health.silent{color:#ffc9c9;background:#331a1c;border:1px solid #5d2a2e}
       .gal-health.slow{color:#ffe2b3;background:#31271a;border:1px solid #5c4526}
       .gal-card.bad{opacity:.62}
       .gal-card.bad:hover,.gal-card.bad:focus{opacity:1}

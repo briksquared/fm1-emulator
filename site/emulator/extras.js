@@ -3,6 +3,9 @@
 (function () {
   "use strict";
 
+  // Device name for user-facing labels: "SMK-37" on the SMK-37 page, "FM-1" otherwise.
+  const DEV_NAME = document.documentElement.dataset.device === "smk37" ? "SMK-37" : "FM-1";
+
   // Shared pop placement: menu items live in a display:none .tool-menu when closed, so
   // getBoundingClientRect() is 0×0 — fall back to the Menu/Studio trigger or the header.
   window.FM1PopAnchor = function (el) {
@@ -84,7 +87,7 @@
     pop.innerHTML = `
       <input id="fsc-search" type="search" placeholder="Search firmwares…" autocomplete="off">
       <select id="fsc-fw" aria-label="Firmware"></select>
-      <button id="fsc-flash" class="primary">Install on FM-1</button>
+      <button id="fsc-flash" class="primary">Install on ${DEV_NAME}</button>
       <p id="fsc-status"></p>
       <div class="fsc-row"><button id="fsc-cz">Customize</button><button id="fsc-exit">Exit</button></div>`;
     stage.appendChild(pop);

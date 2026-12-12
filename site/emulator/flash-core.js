@@ -1,6 +1,6 @@
 // Flashing a real FM-1: the checks before a write, the journal that survives an interrupted
 // one, and the words shown for each failure. No DOM here, so ci/flash-tests.mjs runs it in Node.
-import { productOf, logicalImage } from "./fm1pkg.js";
+import { productOf, logicalImage, PRODUCT_RE, PRODUCT_RE_OTA } from "./fm1pkg.js";
 
 // A .fwsc is 20 marker blocks plus the image. The bundled ones are 0.5 to 1.1 MB; anything
 // far outside that is not a firmware for this unit.
@@ -27,9 +27,12 @@ export async function validatePackage(bytes, expected = {}) {
   let product;
   try { product = productOf(bytes); } catch (e) { throw bad("badpackage", `This is not an FM-1 firmware package: ${e.message}.`); }
   if (expected.product && expected.product !== product) throw bad("badpackage", `The package identifies as ${product}, the catalog says ${expected.product}.`);
-  // Only FM-1 packages — never SMK-37 / other M-VAVE models — may be offered to the updater.
-  // Catalog products use 1–10 digits (e.g. FM-1_4747 and FM-1_82012900). Cap keeps non-FM junk out.
-  if (!/^FM-1_\d{1,10}$/i.test(product)) throw bad("badpackage", `This package is for ${product}, not an FM-1. Nothing was written.`);
+  // Only packages for a device this app supports — the FM-1 or the SMK-37 (Elite / Pro) — may be
+  // offered to the updater; anything else (other M-VAVE models, non-M-VAVE junk) is refused here.
+  // This does NOT decide which unit it can be written to: the install model-guard (fm1ota.js)
+  // compares the connected unit's reported model to this package's, so an SMK-37 package can never
+  // reach an FM-1 or vice versa. Catalog products use 1–10 digits (e.g. FM-1_4747, SMK-37 Elite_016).
+  if (!PRODUCT_RE.test(product)) throw bad("badpackage", `This package is for ${product}, not a device this app supports. Nothing was written.`);
   let layout;
   try { layout = packageLayout(bytes); } catch (e) { throw bad("layout", `This file is not laid out like an FM-1 firmware package: ${e.message}. Nothing was written.`); }
   const hash = await sha256(bytes);
@@ -137,7 +140,7 @@ export class FlashJournal {
       if (j.status != null && !JOURNAL_STATUSES.has(j.status)) return null;
       if ((j.status === "running" || j.status === "failed") && (!j.phase || !PHASES.includes(j.phase))) return null;
       if (j.sha256 != null && (typeof j.sha256 !== "string" || (j.sha256 && !/^[a-f0-9]{64}$/i.test(j.sha256)))) return null;
-      if (j.product != null && (typeof j.product !== "string" || (j.product && !/^(ota-)?FM-1_\d{1,10}$/i.test(j.product)))) return null;
+      if (j.product != null && (typeof j.product !== "string" || (j.product && !PRODUCT_RE_OTA.test(j.product)))) return null;
       return j;
     } catch { return null; }
   }
@@ -150,7 +153,7 @@ export class FlashJournal {
   // a new attempt; the last good install is kept so a later failure can roll back to it
   begin({ fwId = null, name, product, sha256, previous = null, resume = false }) {
     if (!sha256 || !/^[a-f0-9]{64}$/i.test(sha256)) throw new Error("install journal: package sha256 required before writing");
-    if (product && !/^(ota-)?FM-1_\d{1,10}$/i.test(product)) throw new Error("install journal: refusing non-FM-1 product");
+    if (product && !PRODUCT_RE_OTA.test(product)) throw new Error("install journal: refusing unsupported product");
     const prior = this.read();
     return this.save({
       fwId, name, product, sha256: sha256.toLowerCase(), previous, resume,
@@ -211,7 +214,7 @@ export class FlashLog {
       t: new Date().toISOString(),
       step: LOG_STEPS.includes(step) ? step : "other",
       code: /^[a-z]{1,24}$/.test(code || "") ? code : (code ? "other" : null),
-      product: /^(ota-)?FM-1_\d{1,10}$/i.test(product || "") ? product : null,
+      product: PRODUCT_RE_OTA.test(product || "") ? product : null,
       mode: ["install", "resume", "rollback"].includes(mode) ? mode : null,
     };
     for (const k of Object.keys(e)) if (e[k] == null) delete e[k];

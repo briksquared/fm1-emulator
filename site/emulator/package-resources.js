@@ -33,6 +33,9 @@ export function packageResources(bytes) {
   if (file.length < 960) return null;
   let identity = '';
   for (let i = 0; i < 20; i++) if (file[i * 48 + 47] !== 0x7d) identity += String.fromCharCode((file[i * 48 + 47] - i - 1) & 255);
+  // Melodee's factory-resource (res.bin / UFW type 101) install is FM-1-specific. Only FM-1
+  // packages are scanned for it; SMK-37 (and anything else) report no factory resources rather
+  // than risk a false-positive type-101 match in a package that never carried one.
   if (!/^FM-1_\d+$/.test(identity)) return null;
   const stream = new Uint8Array(file.length - 20);
   for (let i = 0; i < 20; i++) stream.set(file.subarray(i * 48, i * 48 + 47), i * 47);
@@ -44,9 +47,14 @@ export function packageResources(bytes) {
     const entry = stream.slice(64 + k * 80, 144 + k * 80); unmask(entry);
     if (u16(entry, 0) !== 101) continue;
     const offset = u32(entry, 8), size = u32(entry, 12);
+    // UFW entry type 101 is reused for more than Melodee's factory res.bin: a type-101 entry is
+    // only a Melodee factory resource when its data starts with the "MRS1" magic. Others (e.g.
+    // the "RES1" resource some packages carry) are not ours — skip them rather than misread the
+    // bytes as factory sounds and throw. Only a genuine MRS1 block with bad bounds/CRC is corrupt.
+    if (offset + 4 > stream.length || u32(stream, offset) !== 0x3153524d) continue;
     if (!size || size % 4096 || size > LIMIT - BASE || offset + size > stream.length) throw new Error('invalid factory resource bounds');
     const data = stream.slice(offset, offset + size), length = u32(data, 4);
-    if (u32(data, 0) !== 0x3153524d || length > size - 32 ||
+    if (length > size - 32 ||
         crc32(data.subarray(0, 28)) !== u32(data, 28) || crc32(data.subarray(32, 32 + length)) !== u32(data, 8)) {
       throw new Error('factory resource checksum mismatch');
     }

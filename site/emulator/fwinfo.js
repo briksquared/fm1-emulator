@@ -53,7 +53,7 @@
       const rev = globalThis.FM1CatalogRevision ? await globalThis.FM1CatalogRevision() : "0";
       catalog = (await pageCatalog()) || await fetch(`firmwares.json?v=${rev}`).then((r) => r.json());
     } catch {}
-    try { health = await fetch("boot-health.json?v=57").then((r) => r.json()).catch(() => null); } catch {}
+    try { health = await fetch("boot-health.json?v=58").then((r) => r.json()).catch(() => null); } catch {}
 
     const css = document.createElement("style");
     css.textContent = `
@@ -105,7 +105,7 @@
       const h = health && health.entries && health.entries[id];
       const hBadge = h ? (h.status === "ok"
         ? `<span class="health ok">Runs here</span>`
-        : `<span class="health bad">${esc({ halts: "Halts here", blank: "No screen in test", slow: "Slow to test", error: "Audit issue" }[h.status] || h.status)}</span>`) : "";
+        : `<span class="health bad">${esc({ halts: "Halts here", blank: "No screen in test", slow: "Slow to test", error: "Audit issue", silent: "No audio in test" }[h.status] || h.status)}</span>`) : "";
       const row = (k, v) => v ? `<span class="k">${esc(k)}</span><span>${v}</span>` : "";
       const cap = (window.FM1 && window.FM1.caps && window.FM1.caps(id)) || null;
       const caps = [];

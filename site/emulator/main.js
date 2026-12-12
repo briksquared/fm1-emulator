@@ -12,9 +12,9 @@ import {
   sessionLive, markSessionLive, clearSession, hideStartForSession,
   mayEnsurePlaying, autostartFromParams,
 } from "./session-play.js?v=1";
-import { mergeCatalog, isSafeRemembered } from "./catalog-updates.js?v=5";
+import { mergeCatalog, isSafeRemembered } from "./catalog-updates.js?v=6";
 import { loadWindowsUsbPolicy, filterFirmwaresForPlatform, blockedOnWindows } from "./windows-usb-policy.js?v=1";
-import { wireRadar } from "./radar.js?v=2";
+import { wireRadar } from "./radar.js?v=3";
 import {
   remapChannel, isActivityMessage, isFm1PortName, splitSysex,
   parseRemoteFm1, parseFm1Ctrl, parsePanelAbsolute,
@@ -35,16 +35,37 @@ const CLOCKS = [60, 80, 100, 120, 160, 200, 240];
 // the panel follows it (an SMK-37 package opened on the FM-1 page gets the SMK-37's).
 const DEVICE = document.documentElement.dataset.device === "smk37" ? "smk37" : "fm1";
 const DEV = DEVICE === "smk37"
-  ? { product: "M-VAVE SMK-37", board: 1, key: "smk37.", stock: "SMK-37 Pro_016.fwsc", stockFile: /^SMK-37 (Pro|Elite)_\d+( \(\d+\))?\.fwsc$/i,
-      other: { name: "FM-1", href: "../" } }
-  : { product: "M-VAVE FM-1", board: 0, key: "fm1.", stock: "FM-1.fwsc", stockFile: /^FM-1( \(\d+\))?\.fwsc$/i,
+  ? { product: "M-VAVE SMK-37", name: "SMK-37", board: 1, key: "smk37.", stock: "SMK-37 Pro_016.fwsc", stockFile: /^SMK-37 (Pro|Elite)_\d+( \(\d+\))?\.fwsc$/i,
+      // The SMK-37 page uses <base href="../">, so the FM-1 page is "./" (the emulator root), not "../".
+      other: { name: "FM-1", href: "./" } }
+  : { product: "M-VAVE FM-1", name: "FM-1", board: 0, key: "fm1.", stock: "FM-1.fwsc", stockFile: /^FM-1( \(\d+\))?\.fwsc$/i,
       other: { name: "SMK-37", href: "smk37/" } };
 const params = new URLSearchParams(location.search);
 const stored = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const store = (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
 
+// Surface a boot failure instead of a silently blank page (#status is in the DOM before any module runs).
+const bootFail = (where, err) => {
+  const el = document.getElementById("status");
+  if (el) el.textContent = `Couldn't start: ${where} failed. Reload to try again.`;
+  try { window.FM1Issues?.show?.("boot", { title: "Didn't load", text: `${where} failed: ${err?.message || err}. Reload to try again.`, level: "error" }); } catch { /* issues not up yet */ }
+  console.error(`boot: ${where} failed`, err);
+  throw err;
+};
+window.addEventListener("unhandledrejection", (e) => {
+  const el = document.getElementById("status");
+  if (el && !el.dataset.booted) el.textContent = "Couldn't start — reload to try again.";
+  console.error("unhandled boot rejection", e.reason);
+});
+const fetchOk = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url} → HTTP ${r.status}`); return r; };
+
 const catalogRev = await (globalThis.FM1CatalogRevision ? globalThis.FM1CatalogRevision() : "0");
-const bundledCatalog = await (await fetch(`firmwares.json?v=${catalogRev}`)).json();
+// The SMK-37 page lives in smk37/ with <base href="../">, so every other asset resolves to the
+// emulator root; only its catalog is its own. Fetch it explicitly by device.
+let bundledCatalog;
+try {
+  bundledCatalog = await (await fetchOk(`${DEVICE === "smk37" ? "smk37/" : ""}firmwares.json?v=${catalogRev}`)).json();
+} catch (e) { bootFail("loading the firmware catalog", e); }
 const source = globalThis.FM1Source;
 // Open-license radar finds only (firmwares.json is never rewritten). Prefer the current key;
 // still read the older open-source key so 1.1.0 remembers survive an update.
@@ -61,6 +82,9 @@ catalog.firmwares = filterFirmwaresForPlatform(catalog.firmwares);
 window.FM1Catalog = catalog;
 window.FM1CatalogSite = source.origin;   // (extras.js links to the catalog site)
 const byId = new Map(catalog.firmwares.map((f) => [f.id, f]));
+// accurate, drift-proof count for the library blurb: the bundled packages that carry a license
+const fwCountEl = document.getElementById("fw-count");
+if (fwCountEl) fwCountEl.textContent = String(bundledCatalog.firmwares.filter((f) => f.license && String(f.license).trim()).length);
 // searchable text per firmware (name + author + description), so search finds by what it does
 const fwSearchText = Object.fromEntries(catalog.firmwares.map((f) => [f.id, `${f.id} ${f.name} ${f.version || ""} ${f.author || ""} ${f.product || ""} ${f.about || ""}`.toLowerCase()]));
 // the community catalog's ids too, where they differ (its cards link here with ?fw=<its id>)
@@ -74,7 +98,14 @@ if (fw && blockedOnWindows(fw.id, fw.product)) {
   fw = byId.get(catalog.default) || catalog.firmwares.find((f) => !blockedOnWindows(f.id, f.product)) || catalog.firmwares[0];
 }
 const defaultMhz = () => (window.FM1Desktop ? 240 : 100);
-let mhz = Number(params.get("mhz") || stored("fm1.mhz") || defaultMhz());
+let mhz = Number(params.get("mhz") || stored("fm1.mhz." + fw.id) || stored("fm1.mhz") || defaultMhz());
+// Which flash chip to emulate: "" = use the firmware's own default, "1" = Puya (early units),
+// "2" = UC25HQ80 (2026 units, logo on front). A property of the unit, so it is a global choice.
+const okChip = (v) => (v === "1" || v === "2") ? v : "";
+let chip = okChip(params.get("chip") || stored("fm1.chip") || "");
+// Flash read timing: "0" Typical (datasheet typical), "1" Maximum (worst-case). Only applies when a chip is chosen.
+const okTiming = (v) => v === "1" ? "1" : "0";
+let timing = okTiming(params.get("timing") || stored("fm1.timing") || "0");
 // the audio buffer: "interactive" (small: keys answer quickly) unless this device needed a larger
 // one ("playback", offered when the sound drops out with time to spare; ?latency= overrides)
 const defaultLatency = () => (window.FM1Desktop ? "playback" : "interactive");
@@ -87,6 +118,8 @@ const startBtn = document.getElementById("start");
 const fwSel = document.getElementById("fw");
 const mhzSel = document.getElementById("mhz");
 const bufSel = document.getElementById("buf");
+const chipSel = document.getElementById("chip");
+const timingSel = document.getElementById("timing");
 const about = document.getElementById("about");
 const title = document.getElementById("title");
 const openInput = document.getElementById("open");
@@ -105,9 +138,12 @@ const saveFailure = error => {
 // per-firmware capability audit (what each one accepts, so the info panel can say how to drive it)
 const CAPS = await fetch("classify.json?v=53").then(r => r.json()).then(a => Object.fromEntries(a.map(x => [x.id, x]))).catch(() => ({}));
 
-const wasm = await (await fetch("fm1_web.wasm?v=25")).arrayBuffer();   // the worklet gets its own copy (bump v when the wasm is rebuilt)
-// (the panel's instance runs no machine: its JIT import is never called)
-const ui = (await WebAssembly.instantiate(wasm, { env: { fm1_jit_compile: () => 0 } })).instance.exports;
+let wasm, ui;
+try {
+  wasm = await (await fetchOk("fm1_web.wasm?v=30")).arrayBuffer();   // the worklet gets its own copy (bump v when the wasm is rebuilt)
+  // (the panel's instance runs no machine: its JIT import is never called)
+  ui = (await WebAssembly.instantiate(wasm, { env: { fm1_jit_compile: () => 0 } })).instance.exports;
+} catch (e) { bootFail("loading the audio engine", e); }
 // the panel drawn: 0 the FM-1's, 1 the SMK-37's (setBoard; the canvas takes its size)
 let W = 0, H = 0, board = -1;
 const fitPanel = () => document.documentElement.style.setProperty("--above",
@@ -154,11 +190,21 @@ for (const f of catalog.firmwares) fwSel.add(new Option(`${f.name} ${f.version}`
 for (const c of new Set([...CLOCKS, mhz].sort((a, b) => a - b))) mhzSel.add(new Option(`${c} MHz`, c));
 fwSel.value = fw.id;
 mhzSel.value = mhz;
+if (chipSel) {
+  for (const [v, label] of [["", "Auto (firmware default)"], ["1", "Puya · early units"], ["2", "UC25HQ80 · 2026 units"]]) chipSel.add(new Option(label, v));
+  chipSel.value = chip;
+}
+if (timingSel) {
+  for (const [v, label] of [["0", "Typical"], ["1", "Maximum"]]) timingSel.add(new Option(label, v));
+  timingSel.value = timing;
+}
+const syncTimingEnabled = () => { if (timingSel) timingSel.disabled = !chip; };   // timing only means something once a chip is picked
+syncTimingEnabled();
 
 // the guide's firmware list, one card per catalog entry; "Play" picks it like the select does
 const NO_NOTE = "MIDI: no sound from a plain note-on";
 const MIDI_NOTES = {
-  mvave: "MIDI: channel 2 in the emulator (not yet checked on a real FM-1)",
+  mvave: `MIDI: channel 2 in the emulator (not yet checked on a real ${DEV.name})`,
   felucca: "MIDI: its parts play on channels 1–4",
   choralroot: NO_NOTE, hortator: NO_NOTE, "sloop-alg": NO_NOTE, x0x: NO_NOTE,
 };
@@ -355,14 +401,23 @@ function showFirmware() {
   const q = new URLSearchParams(location.search);
   q.set("fw", fw.id);
   q.set("mhz", mhz);
-  history.replaceState(null, "", `?${q}`);
-  document.getElementById("fullpage").href = fw.id === "local" ? "./" : `./?fw=${fw.id}`;
+  // Write the URL against the current path, not a bare "?..." — on the SMK-37 page <base href="../">
+  // would otherwise rewrite a relative query onto the FM-1 path and break reload / share.
+  history.replaceState(null, "", `${location.pathname}?${q}`);
+  document.getElementById("fullpage").href = fw.id === "local" ? location.pathname : `${location.pathname}?fw=${fw.id}`;
 }
 showFirmware();
 
 function onFirmwareChanged() {
   fw = byId.get(fwSel.value) || localFw;
   loadedUrl = null;
+  // load this firmware's remembered clock (falls back to the global default); don't rewrite it here
+  const wantMhz = Number(stored("fm1.mhz." + fw.id) || stored("fm1.mhz") || defaultMhz());
+  if (wantMhz !== mhz) {
+    mhz = wantMhz;
+    if (![...mhzSel.options].some((o) => Number(o.value) === mhz)) mhzSel.add(new Option(`${mhz} MHz`, mhz));
+    mhzSel.value = mhz;
+  }
   if (!EMBED) store(DEV.key + "fw", fw.id);
   showFirmware();
   fwSel.blur();                 // back to playing from the keyboard
@@ -375,10 +430,24 @@ function onFirmwareChanged() {
 fwSel.addEventListener("change", onFirmwareChanged);
 mhzSel.addEventListener("change", () => {
   mhz = Number(mhzSel.value);
-  store("fm1.mhz", mhz);
+  store("fm1.mhz." + fw.id, mhz);   // remember the manual choice for this firmware
+  store("fm1.mhz", mhz);            // and as the global default for firmwares not seen yet
   showFirmware();
   mhzSel.blur();
   if (sessionLive()) void ensurePlaying();
+});
+if (chipSel) chipSel.addEventListener("change", () => {
+  chip = okChip(chipSel.value);
+  store("fm1.chip", chip);                      // the unit has one flash chip: a global choice
+  syncTimingEnabled();
+  chipSel.blur();
+  if (sessionLive()) void ensurePlaying();       // reboot so the chip profile takes effect
+});
+if (timingSel) timingSel.addEventListener("change", () => {
+  timing = okTiming(timingSel.value);
+  store("fm1.timing", timing);
+  timingSel.blur();
+  if (sessionLive()) void ensurePlaying();       // reboot so the new timing takes effect
 });
 if (bufSel) {
   bufSel.value = latency;                         // reflect the stored buffer size
@@ -489,10 +558,15 @@ requestAnimationFrame(draw);
 
 /* ---------- Customize: live panel skin (fm1_skin) + a cut-out decal ---------- */
 const SKIN_ORDER = ["room","body_top","body_bot","tray","silk","btn_top","btn_bot","btn_ink","key_top","key_bot","key_line","key_lit","knob_skirt_a","knob_skirt_b","knob_cap_a","knob_cap_b","knob_glow","amber","green","bezel_a","bezel_b"];
-const SKIN_DEFAULT = {room:"#000000",body_top:"#141414",body_bot:"#070707",tray:"#0d0d0d",silk:"#c8c8c8",btn_top:"#1e1e1e",btn_bot:"#141414",btn_ink:"#9a9a9a",key_top:"#3a3a3a",key_bot:"#1c1c1c",key_line:"#6e6e6e",key_lit:"#e8e8e8",knob_skirt_a:"#2e2e2e",knob_skirt_b:"#505050",knob_cap_a:"#3a3a3a",knob_cap_b:"#6d6d6d",knob_glow:"#d8d8d8",amber:"#d8d8d8",green:"#c8c8c8",bezel_a:"#0e0e0e",bezel_b:"#0b0b0b"};
+// Default colorway is black-on-black-on-black (black room, black body, black keys) for both devices;
+// Customize colorways (incl. SMK-37 White / Grey-Orange / Red) build on this.
+const SKIN_DEFAULT = {room:"#000000",body_top:"#141414",body_bot:"#070707",tray:"#0d0d0d",silk:"#c8c8c8",btn_top:"#1e1e1e",btn_bot:"#141414",btn_ink:"#9a9a9a",key_top:"#141414",key_bot:"#070707",key_line:"#2e2e2e",key_lit:"#e8e8e8",knob_skirt_a:"#2e2e2e",knob_skirt_b:"#505050",knob_cap_a:"#3a3a3a",knob_cap_b:"#6d6d6d",knob_glow:"#d8d8d8",amber:"#d8d8d8",green:"#c8c8c8",bezel_a:"#0e0e0e",bezel_b:"#0b0b0b"};
+// SMK-37 default: same all-black panel (matches the "SMK-37 Black" factory colorway).
+const SMK37_DEFAULT = { ...SKIN_DEFAULT, body_top:"#141414", body_bot:"#0a0a0a", tray:"#101010", silk:"#9a9a9a" };
+const DEFAULT_SKIN = DEVICE === "smk37" ? SMK37_DEFAULT : SKIN_DEFAULT;
 function fm1ApplySkin(sk) {
-  // (anything but #rrggbb, from storage or a shared look, falls back to the stock colour)
-  const arr = SKIN_ORDER.map(k => (parseInt((/^#[0-9a-f]{6}$/i.test(sk?.[k]) ? sk[k] : SKIN_DEFAULT[k]).slice(1), 16) >>> 0));
+  // (anything but #rrggbb, from storage or a shared look, falls back to the device's stock colour)
+  const arr = SKIN_ORDER.map(k => (parseInt((/^#[0-9a-f]{6}$/i.test(sk?.[k]) ? sk[k] : DEFAULT_SKIN[k]).slice(1), 16) >>> 0));
   const p = ui.fm1_alloc(arr.length * 4);
   new Uint32Array(ui.memory.buffer, p, arr.length).set(arr);
   ui.fm1_skin(p, arr.length);
@@ -532,7 +606,7 @@ let inputProcessor = null;
   window.FM1PlaceBrand = () => {};
 })();
 
-window.FM1 = { applySkin: fm1ApplySkin, SKIN_ORDER, SKIN_DEFAULT, panelCanvas: canvas, stage: canvas.closest(".stage") || canvas.parentElement,
+window.FM1 = { applySkin: fm1ApplySkin, SKIN_ORDER, SKIN_DEFAULT: DEFAULT_SKIN, panelCanvas: canvas, stage: canvas.closest(".stage") || canvas.parentElement,
   midi: (bytes) => { try { midiMessage({ data: bytes }); } catch (e) {} },     // inject MIDI into the device (after Start)
   midiInput: (bytes) => { try { hwMessage({ data: bytes }); } catch (e) {} },   // feed the input chain, through any processor
   setInputProcessor: (fn) => { inputProcessor = fn; },                          // transform hardware MIDI (scale/chord/arp)
@@ -562,7 +636,7 @@ window.FM1 = { applySkin: fm1ApplySkin, SKIN_ORDER, SKIN_DEFAULT, panelCanvas: c
   panelPot: (v) => { try { setPot(v); } catch {} },
   panelVelocity: (f) => { try { setVelocity(f); } catch {} },
 };
-try { fm1ApplySkin({ ...SKIN_DEFAULT, ...JSON.parse(localStorage.getItem("fm1.skin") || "{}") }); } catch {}
+try { fm1ApplySkin({ ...DEFAULT_SKIN, ...JSON.parse(localStorage.getItem("fm1.skin") || "{}") }); } catch {}
 if (typeof window.initCustomize === "function") window.initCustomize(window.FM1);
 
 // Absolute encoder CC → relative clicks for the panel host.
@@ -1097,8 +1171,8 @@ async function midiIdentify() {
       identityBytes = r.id;
     } else if (r.code === "busy") text = "Port busy — close other MIDI apps, then Identify again.";
     else if (r.code === "nomidi") text = "No USB-MIDI device visible.";
-    else if (r.code === "noport") text = "No FM-1-like MIDI port among connected devices.";
-    else text = `No FM-1 answer. Ports: ${(r.ports || []).join(", ") || "none"}.`;
+    else if (r.code === "noport") text = `No ${DEV.name}-like MIDI port among connected devices.`;
+    else text = `No ${DEV.name} answer. Ports: ${(r.ports || []).join(", ") || "none"}.`;
   } catch (e) {
     text = (e && e.message) || "Identify failed.";
   }
@@ -1184,12 +1258,12 @@ const perf = {
     if (Array.isArray(window.FM1PerfTrace)) window.FM1PerfTrace.push({ secs: this.secs, dry: worker && stream ? stream.underruns : null, drift, gap: Math.round(gap), state: ac?.state, load: this.load(), ...j });   // (opt-in, for tests)
     if (j.late) this.drops++;
     if (j.warn && !this.shown && !this.dismissed) {
-      if (j.over && !this.autoClockTried && !window.FM1Desktop) {
+      if (j.over && !this.autoClockTried) {
         const pick = this.lowerClock(this.load());
         if (pick) {
           this.autoClockTried = true;
           status.textContent = `Audio tight at ${mhz} MHz — switching to ${pick} MHz…`;
-          setClock(pick);
+          setClock(pick, false);   // remember for THIS firmware only; don't lower the global default
           return;
         }
       }
@@ -1227,7 +1301,7 @@ const perf = {
     const pick = over ? this.lowerClock(load) : null;
     const text = { textContent: "" }, fix = { hidden: false, textContent: "", onclick: null };
     // (a debugger attached, as DevTools open, runs the WebAssembly 3-4x slower)
-    const devtools = " If the browser's developer tools are open, close them: they slow the emulator down 3-4x.";
+    const devtools = " If the developer tools window is open, close it: it slows the emulator down 3-4x.";
     fix.hidden = false;
     if (over && pick) {
       text.textContent = `This device can't run ${fw.name} at ${mhz} MHz in real time (it needs ${Math.round(100 * load)}% ` +
@@ -1241,7 +1315,7 @@ const perf = {
         : " A lower clock would help only a little.";
       text.textContent = `This device can't run ${fw.name} at ${mhz} MHz in real time (it needs ` +
         `${Math.round(100 * load)}% of real time to emulate), so the sound breaks up.` + why + devtools +
-        ` A faster device or the desktop version will play it.`;
+        (window.FM1Desktop ? ` A faster computer, or closing other heavy apps, will play it.` : ` A faster device or the desktop version will play it.`);
       fix.hidden = true;
     } else if (latency === "interactive") {
       text.textContent = `The sound drops out although the emulator has time to spare (load ${Math.round(100 * load)}%): ` +
@@ -1306,11 +1380,12 @@ function diagnostics(notices = []) {
   ].join("\n");
 }
 issue.setDiagnostics?.(diagnostics);
-function setClock(c) {
+function setClock(c, persistGlobal = true) {
   mhz = c;
   if (![...mhzSel.options].some((o) => Number(o.value) === c)) mhzSel.add(new Option(`${c} MHz`, c));
   mhzSel.value = c;
-  store("fm1.mhz", c);
+  store("fm1.mhz." + fw.id, c);          // remember this firmware's clock
+  if (persistGlobal) store("fm1.mhz", c); // and the global default (manual changes, not auto-lower)
   showFirmware();
   if (sessionLive()) void ensurePlaying();
 }
@@ -1439,7 +1514,7 @@ async function flushRunning(pause = false) {
 // Serialize machine replacement, including the snapshot of the old machine. Requests that
 // became obsolete while downloading are skipped; every actual boot receives an acknowledgement.
 function boot(options = {}) {
-  const seq = ++bootSeq, f = fw, clock = mhz;
+  const seq = ++bootSeq, f = fw, clock = mhz, ch = Number(chip) || 0, tm = Number(timing) || 0;
   const task = async () => {
     if (seq !== bootSeq) return false;
     window.FM1Loader?.begin(f.name);
@@ -1485,7 +1560,7 @@ function boot(options = {}) {
       window.FM1Loader?.stage("initializing virtual hardware");
       engine.postMessage({ type: "boot", seq, wasm: wasm.slice(0), package: got.bytes.slice().buffer,
         sectors: packSectors(sectors).buffer, syx: importedBank ? importedBank.slice().buffer : null,
-        mhz: clock, jit: jitOn(),
+        mhz: clock, jit: jitOn(), chip: ch, timing: tm,
         jitMax: window.FM1Desktop ? 32 : 16,
         // (?ahead=0: each quantum emulates only for its own frames, as before the even pace)
         ahead: params.has("ahead") ? Number(params.get("ahead")) : undefined });
@@ -1564,7 +1639,7 @@ async function startAudio() {
       await ac.audioWorklet.addModule("stream-worklet.js?v=1");
       const prefill = streamPrefillFrames();
       node = new AudioWorkletNode(ac, "fm1-stream", { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { prefill } });
-      worker = new Worker("engine.js?v=2", { type: "module" });
+      worker = new Worker("engine.js?v=7", { type: "module" });
       worker.onerror = (e) => {
         status.textContent = `the emulator worker failed: ${e.message || "unknown error"}`;
         issue.show("boot", { title: "Emulator stopped", text: status.textContent + ". Press Start to run it again.", level: "error", persist: true });
@@ -1575,7 +1650,7 @@ async function startAudio() {
       node.port.onmessage = (e) => { if (e.data?.type === "stream") stream = e.data; };
       engine = worker;
     } else {
-      await ac.audioWorklet.addModule("worklet.js?v=30");
+      await ac.audioWorklet.addModule("worklet.js?v=37");
       node = new AudioWorkletNode(ac, "fm1", { numberOfInputs: 0, outputChannelCount: [2] });
       engine = node.port;
     }
@@ -1598,6 +1673,76 @@ async function startAudio() {
     throw error;
   }
 }
+
+// ---- USB audio recording: capture the device->host master-out stream to a .wav ----
+// The worklet forwards captured samples (interleaved f32 @ 44.1 kHz) on each frame message while
+// armed; we gather them and, on stop, encode a PCM .wav (reusing wavrec's pure encoder).
+const usbRec = { on: false, chunks: [], channels: 2, frames: 0, url: null };
+// The device -> host stream is off by default (it costs CPU, a lot on multi-channel firmware), so
+// the user turns it on with the power toggle; recording turns it on too. `want` is what we asked for.
+const usbStream = { want: false };
+function usbStreamSet(on) {
+  usbStream.want = on;
+  send({ type: "usbstream", on });
+  if (!on && usbRec.on) usbRecStop();
+  usbRecPaint();
+}
+function usbRecStart() {
+  if (!usbStream.want) usbStreamSet(true);   // recording needs the stream flowing
+  usbRec.chunks = []; usbRec.frames = 0; usbRec.on = true;
+  send({ type: "usbrec", on: true });
+  usbRecPaint();
+}
+function usbRecStop() {
+  if (!usbRec.on) return;
+  usbRec.on = false;
+  send({ type: "usbrec", on: false });
+  const enc = window.FM1Audio && window.FM1Audio.encodeWav;
+  if (enc && usbRec.chunks.length) {
+    const ch = usbRec.channels || 2;
+    // de-interleave each captured block into per-channel arrays for the encoder
+    const chunkList = usbRec.chunks.map((inter) => {
+      const frames = (inter.length / ch) | 0, cols = [];
+      for (let c = 0; c < ch; c++) cols.push(new Float32Array(frames));
+      for (let i = 0; i < frames; i++) for (let c = 0; c < ch; c++) cols[c][i] = inter[i * ch + c];
+      return cols;
+    });
+    const blob = enc(chunkList, 44100, ch);            // the USB stream's own rate, not the context's
+    if (usbRec.url) { try { URL.revokeObjectURL(usbRec.url); } catch {} }
+    usbRec.url = URL.createObjectURL(blob);
+    const rf = (window.FM1.runningFirmware && window.FM1.runningFirmware()) || {};
+    usbRec.name = (((rf.name || fw?.name || "fm1") + "-usb-" + new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-"))
+      .replace(/[^A-Za-z0-9._-]/g, "_")) + ".wav";
+  }
+  usbRecPaint();
+}
+function usbRecPaint() {
+  const on = document.getElementById("usbrec-on");
+  if (on) {
+    on.style.borderColor = usbStream.want ? "#b07cff" : "#333";
+    on.style.color = usbStream.want ? "#b07cff" : "";
+    on.title = usbStream.want ? "Stop the USB audio stream" : "Start the device → host audio stream (off by default to save CPU)";
+  }
+  const btn = document.getElementById("usbrec-btn"), save = document.getElementById("usbrec-save");
+  if (btn) {
+    btn.textContent = usbRec.on ? "■" : "⏺";
+    btn.title = usbRec.on ? "Stop recording the USB stream" : (usbStream.want ? "Record the USB stream to .wav" : "Record (turns the USB audio stream on)");
+    btn.style.color = usbRec.on ? "#ff4d4d" : "";
+    btn.style.opacity = (usbStream.want || usbRec.on) ? "1" : ".45";
+  }
+  if (save) {
+    if (usbRec.url && !usbRec.on) { save.hidden = false; save.href = usbRec.url; save.download = usbRec.name || "fm1-usb.wav"; save.textContent = `save ${(usbRec.frames / 44100).toFixed(1)}s`; }
+    else save.hidden = true;
+  }
+}
+function usbRecWire() {
+  const on = document.getElementById("usbrec-on");
+  if (on && !on._wired) { on._wired = true; on.addEventListener("click", (e) => { e.preventDefault(); usbStreamSet(!usbStream.want); }); }
+  const btn = document.getElementById("usbrec-btn");
+  if (btn && !btn._wired) { btn._wired = true; btn.addEventListener("click", (e) => { e.preventDefault(); usbRec.on ? usbRecStop() : usbRecStart(); }); }
+  usbRecPaint();
+}
+usbRecWire();
 
 // what the audio thread sends: the screen and LEDs with its timing, boot and error news
 function onWorklet(e) {
@@ -1650,6 +1795,10 @@ function onWorklet(e) {
       booting = 0;
       issue.clear("boot");
       setBoard(m.board);
+      // a fresh worker boots with the USB stream off; reset the local mirror + record state
+      usbStream.want = false;
+      if (usbRec.on) usbRecStop();   // finish & keep any in-progress recording instead of dropping its chunks
+      usbRec.on = false; usbRecPaint();
       if (m.board === 1) for (let i = 16; i < 22; i++) send({ type: "analog", idx: i, value: analog[i] });
     }
     return;
@@ -1659,6 +1808,46 @@ function onWorklet(e) {
   if (!m.lcd && frame?.lcd) m.lcd = frame.lcd;
   frame = m;
   if ("audioIn" in m) window.FM1._audioIn = !!m.audioIn;
+  if ("audioRec" in m) {
+    // live USB audio recording meter (device -> host master out); firmware-gated (Felucca…)
+    const rec = document.getElementById("usbrec");
+    if (rec) {
+      const wasHidden = rec.hidden;
+      rec.hidden = !(m.usbCan || m.audioRec);   // show whenever the device CAN stream, even while off
+      if (wasHidden && !rec.hidden) usbRecPaint();   // paint the toggle/record state when the panel first appears
+      if (m.audioRec) {
+        // one meter bar per channel (stereo master = 2, multitrack firmware = more)
+        const bars = document.getElementById("usbrec-bars"), ch = m.recCh || 2;
+        if (bars) {
+          if (bars.childElementCount !== ch) {
+            bars.textContent = "";
+            const w = ch > 4 ? 10 : 20;
+            for (let c = 0; c < ch; c++) {
+              const track = document.createElement("span");
+              track.style.cssText = `display:inline-block;width:${w}px;height:7px;background:#222;border-radius:2px;overflow:hidden`;
+              const fill = document.createElement("b");
+              fill.style.cssText = "display:block;height:100%;width:0;background:#b07cff;transition:width .05s linear";
+              track.appendChild(fill); bars.appendChild(track);
+            }
+          }
+          const pk = m.recPeaks;
+          if (pk) for (let c = 0; c < ch && c < bars.childElementCount; c++) {
+            bars.children[c].firstChild.style.width = Math.min(100, (pk[c] || 0) * 100) + "%";
+          }
+        }
+      } else {
+        // stream off: drop the meter bars to zero so a stale level doesn't linger
+        const bars = document.getElementById("usbrec-bars");
+        if (bars) for (const t of bars.children) if (t.firstChild) t.firstChild.style.width = "0%";
+      }
+    }
+    // accumulate the captured USB stream while recording to a .wav
+    if (usbRec.on && m.recusb && m.recusb.length) {
+      usbRec.chunks.push(m.recusb);
+      usbRec.channels = m.recCh || usbRec.channels;
+      usbRec.frames += m.recusb.length / (m.recCh || usbRec.channels || 2);
+    }
+  }
   if ("usr" in m) window.FM1._usr = !!m.usr;
   perf.add(m);
   const now = performance.now();
@@ -1842,7 +2031,7 @@ document.getElementById("open-saved-version").addEventListener("click", action(a
 if (stored("fm1.flashRiskAck") !== "1") {
   queueMicrotask(() => {
     issue.show("flash-risk", {
-      title: "Flashing the real FM-1",
+      title: `Flashing the real ${DEV.name}`,
       text: "Install replaces what’s on the unit. No flash backup · your risk. Check / Finish / Roll back still apply.",
       level: "warn",
       persist: true,

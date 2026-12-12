@@ -43,7 +43,7 @@ export function fromCatalog(entry) {
     name: String(entry.name || entry.id).slice(0, 120),
     version: String(entry.version ?? "").slice(0, 80),
     released: releasedOf(entry),
-    kind: String(entry.kind || "other").slice(0, 40),
+    kind: (Array.isArray(entry.kind) ? (entry.kind[0] || "other") : String(entry.kind || "other")).slice(0, 40),
     author: String(entry.author || "community").slice(0, 120),
     license: entry.lic,
     about: String(entry.what || "Open-source FM-1 firmware.").slice(0, 1200),

@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en" data-device="smk37">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SMK-37 Emulator</title>
+<meta name="description" content="The M-VAVE SMK-37 37-key keyboard emulated in the browser: the same JieLi chip, screen and audio in WebAssembly, running the community firmwares unchanged.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="SMK-37 Emulator">
+<meta property="og:description" content="The M-VAVE SMK-37 37-key keyboard emulated in the browser: the same JieLi chip, screen and audio in WebAssembly, running the community firmwares unchanged.">
+<meta property="og:url" content="https://github.com/briksquared/fm1-emulator">
+<meta property="og:image" content="og.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Screens of six FM-1 firmwares running in the emulator: X0X, FM1 Quest, AMB-1, FM-1 SID, ORBIT and FiMba-1">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="app-icon.png?v=5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css?v=112">
+<script src="ui-theme.js?v=4"></script>
+<script>if (new URLSearchParams(location.search).get("embed") === "1") document.documentElement.setAttribute("data-embed", "");</script>
+<script>try { if (sessionStorage.getItem("fm1.audio") === "1") document.documentElement.classList.add("fm1-session"); } catch {}</script>
+<style>html.fm1-session #start{display:none!important;pointer-events:none}</style>
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="smk37/" title="SMK-37 Emulator"><img class="logo worker-mark" src="worker-icon.png?v=2" alt="Worker" width="22" height="22"><span class="brand-name">SMK-37</span></a>
+    <div class="device-switch" role="group" aria-label="Switch device">
+      <a href="./" data-dev="fm1">FM-1</a>
+      <a href="smk37/" data-dev="smk37">SMK-37</a>
+    </div>
+    <nav class="sitenav" aria-label="Site" id="site-menu-host"></nav>
+    <details class="site-more">
+      <summary>More</summary>
+      <div class="site-more-menu">
+        <a href="https://github.com/briksquared/fm1-emulator#readme">Docs</a>
+        <a href="https://github.com/briksquared/fm1-emulator" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="https://github.com/briksquared/fm1-emulator/releases" target="_blank" rel="noopener">Updates ↗</a>
+        <a href="#" id="more-browse">Browse firmwares</a>
+        <a href="#" id="more-help">Shortcuts</a>
+      </div>
+    </details>
+    <a class="embed-only" id="fullpage" href="smk37/" target="_blank" rel="noopener">SMK-37 emulator, full page ↗</a>
+  </div>
+</header>
+<main>
+  <div class="player">
+    <aside class="side bar side-left" aria-label="Firmware and controls">
+      <section class="box" aria-labelledby="h-now">
+        <h2 class="eyebrow" id="h-now">Now running</h2>
+        <p id="about"></p>
+        <label id="fwlabel">Firmware <select id="fw" aria-label="Firmware"></select></label>
+        <label>Clock <select id="mhz" aria-label="Emulated clock"></select></label>
+        <label title="Which flash chip to emulate. Early units use Puya; 2026 units use UC25HQ80. Firmware that only knows Puya can misbehave on a UC25 unit — saved settings vanish after power-off. Pick your unit's chip to preview that.">Flash chip <select id="chip" aria-label="Emulated flash chip"></select></label>
+        <label title="Flash read timing to emulate: Typical (datasheet typical) or Maximum (worst-case). Only applies when a flash chip is chosen above.">Chip timing <select id="timing" aria-label="Emulated flash timing"></select></label>
+        <label title="A bigger buffer stops sound dropouts on slow devices; it adds a little delay to the keys">Audio buffer <select id="buf" aria-label="Audio buffer size"><option value="interactive">Low (snappy)</option><option value="playback">Large</option><option value="0.3">Largest</option></select></label>
+        <div class="row">
+          <label class="file">Open .fwsc… <input type="file" id="open"></label>
+          <label class="file" title="A DX7 32-voice bank for M-VAVE's firmware">DX7 bank… <input type="file" id="bank"></label>
+          <span id="bankname" class="dim"></span>
+        </div>
+      </section>
+      <section class="box update-box" aria-labelledby="h-radar">
+        <div class="update-heading">
+          <span class="update-radar" aria-hidden="true"><i></i></span>
+          <div><h2 class="eyebrow" id="h-radar">Firmware radar</h2><strong>Open-source live scan</strong></div>
+        </div>
+        <p>Finds open-source firmwares that are <b>new</b> or <b>updates</b> — never ones already in this build or already added. Closed licenses are skipped. Nothing downloads until you run a firmware.</p>
+        <div class="radar-meta" id="firmware-radar-meta" hidden></div>
+        <div class="radar-actions">
+          <button type="button" id="firmware-radar-scan" disabled>Scan for new</button>
+          <button type="button" id="firmware-radar-updates" disabled>Check for updates</button>
+          <button type="button" id="firmware-radar-apply" class="primary" hidden>Add selected</button>
+          <button type="button" id="firmware-radar-discard" class="quiet" hidden>Discard scan</button>
+          <button type="button" id="firmware-radar-reset" class="quiet" hidden>Clear finds</button>
+        </div>
+        <span id="firmware-radar-status" role="status" aria-live="polite"></span>
+        <div class="radar-filters" id="firmware-radar-filters" hidden>
+          <input type="search" id="radar-filter-q" placeholder="Filter finds…" autocomplete="off" aria-label="Filter scan results">
+          <label><input type="checkbox" id="radar-filter-new" checked> New</label>
+          <label><input type="checkbox" id="radar-filter-upd" checked> Updates</label>
+          <button type="button" id="radar-select-all" class="quiet">All</button>
+          <button type="button" id="radar-select-none" class="quiet">None</button>
+        </div>
+        <ul class="radar-list" id="firmware-radar-list" hidden aria-label="Scan results"></ul>
+      </section>
+    </aside>
+    <div class="deck">
+      <div class="deck-head">
+        <h1 id="title" class="deck-brand" title="Worker">
+          <img class="deck-worker" src="worker-icon.png?v=2" width="28" height="28" alt="Worker">
+          <span id="title-fw" class="deck-fw" hidden></span>
+        </h1>
+        <span id="status">Preparing emulator…</span>
+        <span id="usbrec" hidden title="The firmware's master output streamed to the host over USB (device → host). Firmware that supports it, e.g. Felucca, offers this. Off by default to save CPU; press ⏻ to start the stream and show the level meter." style="display:inline-flex;gap:6px;align-items:center;margin-left:10px;font:11px/1 system-ui,sans-serif;opacity:.85;vertical-align:middle">
+          <span style="letter-spacing:.08em;opacity:.7">USB AUDIO</span>
+          <button id="usbrec-on" type="button" title="Start the device → host audio stream (off by default to save CPU)" style="background:none;border:1px solid #333;color:inherit;border-radius:4px;min-width:18px;height:16px;line-height:1;font-size:11px;cursor:pointer;padding:0 5px">⏻</button>
+          <span id="usbrec-bars" style="display:inline-flex;gap:3px;align-items:center"></span>
+          <button id="usbrec-btn" type="button" title="Record the USB stream to .wav" style="background:none;border:1px solid #333;color:inherit;border-radius:4px;min-width:18px;height:16px;line-height:1;font-size:11px;cursor:pointer;padding:0 3px">⏺</button>
+          <a id="usbrec-save" hidden download href="#" style="color:#b07cff;text-decoration:none;font-size:10px">save</a>
+        </span>
+      </div>
+      <div class="stage">
+        <canvas id="panel" aria-label="SMK-37 front panel"></canvas>
+        <button id="start" disabled>Start</button>
+      </div>
+      <p class="rotate">Turn the phone sideways for a bigger synth.</p>
+      <p class="hint" aria-label="Keyboard shortcuts">
+        <span class="keyb"><kbd>A</kbd>–<kbd>'</kbd> notes</span>
+        <span class="keyb"><kbd>Z</kbd><kbd>X</kbd> oct</span>
+        <span class="keyb"><kbd>Space</kbd> PLAY</span>
+        <span class="keyb">drag knob</span>
+        <span class="keyb"><kbd>←</kbd><kbd>→</kbd> SELECT <kbd>↑</kbd><kbd>↓</kbd> PRESETS</span>
+        <a id="bmac" href="https://cash.app/$BRIKSQUARE" target="_blank" rel="noopener" title="Buy me a coffee (Cash App)">☕ buy me a coffee</a>
+        <span class="touch">Touch: multi-finger chords · drag knobs · use knobs/buttons for menus</span>
+        <a class="more" href="#" id="hint-help">Shortcuts</a>
+      </p>
+    </div>
+
+    <aside class="side bar side-right" aria-label="Saves and MIDI">
+      <section class="box save-box" aria-labelledby="h-save">
+        <h2 class="eyebrow" id="h-save">Your save</h2>
+        <span id="save-status" role="status" aria-live="polite">Start to restore saved settings and patches</span>
+        <div class="row save-actions">
+          <button type="button" id="save-now">Save now</button>
+          <button type="button" id="export-save">Export…</button>
+          <label class="file">Import… <input type="file" id="import-save" accept=".json,.fm1save"></label>
+        </div>
+        <details class="save-controls">
+          <summary>More: versions, updates, reset</summary>
+          <div class="save-actions">
+            <button type="button" id="browse-saves">Browse saved firmwares</button>
+            <select id="saved-versions" aria-label="Saved firmware versions"></select>
+            <button type="button" id="open-saved-version">Open saved firmware</button>
+            <button type="button" id="update-firmware">Check for firmware updates</button>
+            <button type="button" id="reset-save">Reset saved flash…</button>
+          </div>
+          <p>Settings and patches written to flash are saved automatically. Use the firmware’s own save
+            command for patch edits. Backups contain saved flash and community firmware. For M-VAVE firmware, the
+            recipient must open their own matching .fwsc first. Browse saved firmwares to reopen
+            older versions or local files. Clearing browser data removes local saves.</p>
+        </details>
+      </section>
+
+      <section class="box" aria-labelledby="h-play-from">
+        <h2 class="eyebrow" id="h-play-from">Play from</h2>
+        <label id="midiin" title="USB or Bluetooth MIDI into the emulator. Pair the SMK-37 in Windows Bluetooth settings first; it should appear as “SMK-37” / “SMK-37 MIDI”.">MIDI in <span class="sel"><span id="midiact" aria-hidden="true"></span><select id="midi" aria-label="MIDI input"><option value="">off</option><option value="*">all inputs</option></select></span></label>
+        <label id="midioutl" title="Send Keys / player / assist / panic / clock MIDI out to a real SMK-37 over USB or Bluetooth. Hardware MIDI in is not echoed (avoids a feedback loop).">MIDI out <span class="sel"><span id="midioutact" aria-hidden="true"></span><select id="midiout" aria-label="MIDI output"><option value="">off</option></select></span></label>
+        <label id="midilinkl" title="When on, choosing a MIDI in port also selects the matching MIDI out (same name), if it exists."><input type="checkbox" id="midilink" checked> Link in ↔ out</label>
+        <label id="midiholdl" title="When on, your last MIDI in/out ports reconnect whenever you press Start or replug the device. Leave off while flashing firmware so Install → Check can use USB-MIDI."><input type="checkbox" id="midihold"> Keep MIDI connected</label>
+        <label id="midichl" title="Played notes and controllers go to this channel (M-VAVE's firmware listens on 2, Felucca's parts on 1–4)">Channel
+          <select id="midich" aria-label="MIDI channel"><option value="0">as sent</option></select></label>
+        <label id="midiabl" title="both = emu audio + MIDI out; emu = soft only; hw = mute emu audio and drive MIDI out">A/B
+          <select id="midiab" aria-label="A/B listen mode"><option value="both">both</option><option value="emu">emu only</option><option value="hw">hardware only</option></select></label>
+        <button type="button" id="midi-identify" title="Ask the paired SMK-37 for its identity over SysEx. MIDI and mic stay off until you turn them on.">Identify</button>
+        <p id="midi-identity" class="dim midi-note" hidden></p>
+        <p id="midi-fx-warn" class="dim midi-note" hidden></p>
+        <p id="midi-ble-hint" class="dim midi-hint" title="MIDI stays off until you pick a port. Keep MIDI connected is off by default so flashing is not blocked. Mic stays off until Tape → Mic → Feed and you confirm.">Pick ports to play · keep off for USB flash</p>
+      </section>
+    </aside>
+  </div>
+
+  <section id="firmwares" class="library" aria-labelledby="h-fw">
+    <h2 id="h-fw">Firmwares</h2>
+    <p><span id="fw-count">many</span> boot-checked, open-licensed packages from
+      <a data-catalog-link="">the community firmware catalog ↗</a> plus independently verified GitHub releases.
+      The desktop app keeps the bundled set offline; radar additions download only when selected.
+      Closed or unlicensed firmwares are not redistributed here.</p>
+    <ul class="cards" id="fwlist"></ul>
+  </section>
+
+  <div class="guide" id="guide">
+    <nav class="toc" aria-label="Guide">
+      <span class="eyebrow">Guide</span>
+      <a href="#start-here">Quick start</a>
+      <a href="#playing">Playing</a>
+      <a href="#devices">Devices &amp; tools</a>
+      <a href="#midi-in">MIDI in / out</a>
+      <a href="#plugin">DAW plugin</a>
+      <a href="#stock">M-VAVE's own firmware</a>
+      <a href="#limits">Known limits</a>
+      <a href="#how">How it works</a>
+      <a href="#credits">Source and credits</a>
+    </nav>
+    <div class="article">
+      <section id="start-here" aria-labelledby="h-start">
+        <h2 id="h-start">What this is</h2>
+        <p class="lead">The M-VAVE SMK-37 is a 37-key FM-synth keyboard. This page emulates its chip, a JieLi AC791N with two
+          cores of JieLi's own 32-bit pi32v2 CPU, together with the screen, keys, pads, encoders, faders and audio, and runs the SMK-37's
+          firmwares on it unchanged, in WebAssembly in your browser: the same update packages you would install on a
+          real one.</p>
+        <p><b>Then install a firmware on your SMK-37, with help if an install stops:</b> connect it
+          with a USB data cable and use the <b>Install firmware</b> panel.</p>
+        <ol class="steps">
+          <li><b>Pick a firmware</b>Felucca, the original open firmware, is the default. Every firmware is downloaded
+            from its author's own site when you start it. The <a href="#firmwares">firmware list</a> says what each one does.</li>
+          <li><b>Press Start</b>A browser only plays sound after a click. Changing the firmware or the clock later
+            reboots the synth.</li>
+          <li><b>Play</b>Use the computer keyboard, the mouse or a touch screen, or a MIDI keyboard
+            (<a href="#midi-in">MIDI in</a>). The status line shows the clock, how much faster than real time the
+            emulator runs the firmware on this device, and the load on the audio thread.</li>
+        </ol>
+      </section>
+
+      <section id="playing" aria-labelledby="h-play">
+        <h2 id="h-play">Playing</h2>
+        <h3>Computer keyboard</h3>
+        <div class="piano" role="img" aria-label="Computer keys and the notes they play: A C4, W C sharp 4, S D4, E D sharp 4, D E4, F F4, T F sharp 4, G G4, Y G sharp 4, H A4, U A sharp 4, J B4, K C5, O C sharp 5, L D5, P D sharp 5, semicolon E5, apostrophe F5">
+          <span class="b" style="grid-column-start:2">W<i>C♯4</i></span>
+          <span class="b" style="grid-column-start:4">E<i>D♯4</i></span>
+          <span class="b" style="grid-column-start:8">T<i>F♯4</i></span>
+          <span class="b" style="grid-column-start:10">Y<i>G♯4</i></span>
+          <span class="b" style="grid-column-start:12">U<i>A♯4</i></span>
+          <span class="b" style="grid-column-start:16">O<i>C♯5</i></span>
+          <span class="b" style="grid-column-start:18">P<i>D♯5</i></span>
+          <span class="w" style="grid-column-start:1">A<i>C4</i></span>
+          <span class="w" style="grid-column-start:3">S<i>D4</i></span>
+          <span class="w" style="grid-column-start:5">D<i>E4</i></span>
+          <span class="w" style="grid-column-start:7">F<i>F4</i></span>
+          <span class="w" style="grid-column-start:9">G<i>G4</i></span>
+          <span class="w" style="grid-column-start:11">H<i>A4</i></span>
+          <span class="w" style="grid-column-start:13">J<i>B4</i></span>
+          <span class="w" style="grid-column-start:15">K<i>C5</i></span>
+          <span class="w" style="grid-column-start:17">L<i>D5</i></span>
+          <span class="w" style="grid-column-start:19">;<i>E5</i></span>
+          <span class="w" style="grid-column-start:21">'<i>F5</i></span>
+        </div>
+        <ul class="map" aria-label="Buttons and encoders">
+          <li><kbd>Z</kbd> OCT−</li><li><kbd>X</kbd> OCT+</li><li><kbd>Space</kbd> PLAY</li><li><kbd>R</kbd> REC</li>
+          <li><kbd>1</kbd> FX</li><li><kbd>2</kbd> SCL</li><li><kbd>3</kbd> ENV</li><li><kbd>4</kbd> LFO</li>
+          <li><kbd>5</kbd> EDIT</li><li><kbd>6</kbd> GLO</li><li><kbd>7</kbd> HOME</li><li><kbd>8</kbd> SAVE</li>
+          <li><kbd>9</kbd> ARP</li><li><kbd>0</kbd> SEQ</li>
+          <li><kbd>←</kbd><kbd>→</kbd> SELECT</li><li><kbd>↓</kbd><kbd>↑</kbd> PRESETS</li><li><kbd>,</kbd><kbd>.</kbd> ALGORITHM</li>
+        </ul>
+        <p class="dim">The computer keyboard covers 18 of the SMK-37's 37 keys; OCT− and OCT+ reach the rest. The encoders,
+          faders and pads have no keys: use the mouse.</p>
+        <h3>Mouse and touch</h3>
+        <ul>
+          <li>Click a key or button, or drag across the keys for a glissando.</li>
+          <li>Drag a knob up or down, or scroll over it. MASTER is the volume.</li>
+          <li>On a touch screen every finger counts: play chords, or hold a key while you turn a knob.</li>
+          <li>On a phone, turn it sideways: the synth fills the screen.</li>
+        </ul>
+        <p class="note">The SMK-37 has no touchscreen — its menus are worked with the encoders and buttons. Turn <b>SELECT</b>
+          to move between pages (the arrow keys <kbd>←</kbd><kbd>→</kbd> do it too; <kbd>↑</kbd><kbd>↓</kbd> turn PRESETS),
+          and press the <b>FX / EDIT / …</b> buttons to choose.</p>
+      </section>
+
+      <section id="devices" aria-labelledby="h-devices">
+        <h2 id="h-devices">The devices and tools</h2>
+        <p>Two devices are plugged in under the machine — click a bar to pop it open:</p>
+        <ul>
+          <li><b>MIDI</b> — a playable keyboard (click or drag the keys, hit lower on a key for more velocity, use
+            <b>− / +</b> for octaves, and the <b>pitch</b> and <b>mod</b> wheels on the left), plus a pattern player
+            with scales, arpeggios, chords, drum grooves and bass lines. <b>Clock</b> sends MIDI clock so a firmware's
+            sequencer or arpeggiator follows the tempo.</li>
+          <li><b>Tape</b> — plays audio <i>into</i> the SMK-37 over USB. On a sampler (zp12, PIGEON…) it reads
+            “sampler: ready”: pick a sample (or load a file or use the mic), press <b>Feed</b> to loop it in, then set
+            the device recording — on zp12 tap <b>LFO → REC</b> — to capture it onto a pad. <b>Rec</b> there records the
+            SMK-37's own output to a <code>.wav</code>.</li>
+        </ul>
+        <p>In the top bar: <b>Banks</b> loads classic DX7 32-voice patch banks (the Yamaha ROM cartridges and more) into
+          any DX7-capable firmware — click a voice to select it. <b>Stickers</b> has hundreds to drag onto the case, and
+          <b>Customize</b> re-skins the machine (colour presets, plus your own
+          picture) and saves a PNG of the decorated panel.</p>
+        <p>Each firmware's info shows tags for how to drive it — <b>Plays MIDI</b>, <b>DX7 banks</b>, <b>Sampler</b>,
+          <b>Clock-sync</b>. The <b>search</b> above the firmware list matches names <i>and</i> descriptions (try
+          “drum”, “bass”, “ambient”), and the <b>Samplers</b> chip narrows to the ones that sample audio you feed in.</p>
+      </section>
+
+      <section id="midi-in" aria-labelledby="h-midi">
+        <h2 id="h-midi">MIDI in / out</h2>
+        <p>A MIDI keyboard connected to this computer plays the synth through its MIDI IN, just as MIDI into
+          the real SMK-37 would: the firmware reads the bytes itself, at MIDI's own 31250 baud. <b>MIDI out</b> sends
+          what the on-screen Keys, pattern player, and assist tools play to a real SMK-37 over USB or Bluetooth MIDI.
+          Hardware MIDI in is not echoed to MIDI out (so a paired unit does not feed itself).</p>
+        <p><b>Browsers:</b> Chrome, Edge and Firefox, which have Web MIDI. Safari has none, so the MIDI controls are
+          greyed out there.</p>
+        <ol>
+          <li>Connect the keyboard (USB, MIDI interface, or Bluetooth-pair the SMK-37 in Windows settings).</li>
+          <li>Choose it under <b>MIDI in</b>, or choose “all inputs”. Choose the SMK-37 under <b>MIDI out</b> to drive the hardware from the page.</li>
+          <li>Allow MIDI access when the browser asks. It only asks once you pick a port.</li>
+        </ol>
+        <p><b>Your real SMK-37</b> works the same way: plug it in over USB, or pair it over Bluetooth, and pick it here
+          (MIDI in and MIDI out stay <b>Off</b> until you choose a port; flashing needs <b>USB</b>, not Bluetooth).
+          Notes, controllers, pitch bend and MIDI clock / start / stop all take the same path into the emulated
+          firmware that the on-screen Keys panel uses — what you play is what the emulator hears, and the Keys piano
+          lights follow every note that reaches it. Press <b>Start</b> first; MIDI that arrives earlier is shown but
+          not played until the emulator is running. Physical knob moves on a real unit only arrive if that firmware
+          sends them as MIDI, and they do not turn the on-screen knobs (those drive the panel directly). Firmware
+          flashing still needs USB — Bluetooth MIDI is for play only.</p>
+        <p>The dots next to the lists light up amber while messages arrive or leave. <b>Keep MIDI connected</b> (under
+          Play from) is <b>off</b> by default: nothing grabs your SMK-37 until you pick a port for this session. Turn it on
+          when you want the app to remember and reconnect in/out across restarts and hot-plugs. Devices plugged in or
+          paired later still appear in the lists.</p>
+        <p class="note">A few community firmwares talk to USB/BLE aggressively once something opens their port. If
+          <b>Install → Check</b> says <b>PORT BUSY</b> or <b>NO ANSWER</b>, set MIDI in and out to <b>off</b>, leave
+          <b>Keep MIDI connected</b> off, quit other MIDI apps, then Check again (USB, not Bluetooth).</p>
+        <p><b>Channel</b> “as sent” passes every message on unchanged. A number from 1 to 16 moves every note and
+          controller to that channel, so a keyboard fixed on one channel can play a firmware that listens on another.</p>
+        <h3>Which channel each firmware wants</h3>
+        <ul>
+          <li><b>M-VAVE's firmware</b> listens on channel 2 in the emulator (its boot code sets it up that way). That
+            is not yet confirmed on a real SMK-37.</li>
+          <li><b>Felucca</b> and its relatives play their parts on channels 1–4.</li>
+          <li><b>ChoralRoot, Hortator, SLOOP ALG and X0X</b> make no sound from a plain note-on. X0X's own MIDI
+            code says it is untested on hardware.</li>
+        </ul>
+      </section>
+
+      <section id="plugin" aria-labelledby="h-plugin">
+        <h2 id="h-plugin">In your DAW: AU and VST3</h2>
+        <p>The emulator is also an instrument plugin: <b>AU</b> for Logic and GarageBand, <b>VST3</b> for Ableton
+          Live, Cubase, FL Studio, Reaper, Bitwig and Studio One, and <b>CLAP</b>. Load a firmware in its window
+          and play it from the DAW's MIDI or with the mouse on its panel. The song keeps the firmware and the
+          patches it saves.</p>
+        <p>Plugin builds (AU / VST3 / CLAP) ship with this project’s releases when available. See
+          <a href="https://github.com/briksquared/fm1-emulator/releases">desktop and plugin releases</a>.</p>
+      </section>
+
+      <section id="stock" aria-labelledby="h-stock">
+        <h2 id="h-stock">M-VAVE's own firmware</h2>
+        <p>The firmware the SMK-37 ships with: a DX7-style FM synth (msfa engine), with both cores
+          running. Just choose “M-VAVE stock firmware” and press <b>Start</b>.</p>
+        <p class="note">You can also open a different stock <code>.fwsc</code> you have with <b>Open .fwsc…</b> (or drop
+          it on the synth); this browser keeps your copy for next time.</p>
+        <h3>Patches</h3>
+        <p>On a real SMK-37 the patches live in a part of the flash that updates never write, so the update package has
+          none. Here it starts with a small bank of the emulator's own (<code>EMU E.PNO</code>, <code>EMU BASS</code>, …).
+          <b>DX7 bank…</b> loads a DX7 32-voice <code>.syx</code> into slots 1–32; you can also drop the
+          <code>.syx</code> on the synth.</p>
+        <p>Play it over MIDI on channel 2 (see <a href="#midi-in">MIDI in</a>).</p>
+      </section>
+
+      <section id="limits" aria-labelledby="h-limits">
+        <h2 id="h-limits">Known limits</h2>
+        <ul>
+          <li><b>Speed.</b> The real SMK-37 runs at 240 MHz. The web page starts at 100 MHz; the desktop app starts at
+            240 MHz. That keeps slower machines in
+            real time. The status line shows the speed (emulated time per time spent emulating: below 1× the sound
+            breaks up) and the load: the share of the audio thread's time the emulator takes. When a device can't keep
+            up and the sound breaks up, the page says so and offers a lower clock where one helps, or a larger audio
+            buffer when the emulator has time to spare. A lower clock does not help M-VAVE's firmware: it idles most
+            of the time, the emulator skips that, and so it costs about the same at any clock. The browser's
+            developer tools, when open, slow the emulator down 3–4×. "Copy a report" gives a short text about the
+            device to paste into a bug report.</li>
+          <li><b>Safari</b> has no Web MIDI, so no MIDI in or out there.</li>
+          <li><b>Bluetooth MIDI</b> needs a paired SMK-37 in the OS (Windows Bluetooth settings). On Windows, set <code>FM1_WINRT_MIDI=1</code> before launch if BLE ports do not appear; flashing still requires USB.</li>
+          <li><b>MIDI out / host</b> tees Keys, player, assist, panic and clock to the chosen port (A/B can mute out or emu audio). Banks can send bank or voice SysEx. <b>Panel host</b> maps hardware panel MIDI into the emulated panel (screen draw-back onto the unit is not implemented). <b>FX CC</b> drives stock Effect Chn maps (V15/V16). Use <b>Focus</b> in the header for enlarged play; Session exports UI prefs.</li>
+          <li><b>M-VAVE's MIDI channel 2</b> is what the emulator shows; it has not been checked on a real SMK-37.</li>
+          <li><b>ChoralRoot, Hortator, SLOOP ALG and X0X</b> give no note from a plain MIDI note-on.</li>
+          <li><b>M-VAVE's patches:</b> the factory bank of a real unit is not in the update package, so the emulator
+            starts with its own small bank.</li>
+        </ul>
+      </section>
+
+      <section id="how" aria-labelledby="h-how">
+        <h2 id="h-how">How it works</h2>
+        <p>The emulator is written in Rust and runs as WebAssembly in the browser's audio thread. It executes the
+          pi32v2 instruction set and models the parts of the chip the firmwares use: timers, interrupts, the flash,
+          the 240×240 screen, the key matrix, buttons, pads, encoders and faders, the audio output and the MIDI IN port.
+          The emulator runs in its own worker thread and streams to the audio output through a short queue; hot code
+          is compiled to WebAssembly while it runs (a JIT, off with <code>?jit=0</code>); hover over the status line to
+          see how many regions it has compiled.</p>
+        <p>Each firmware boots from its whole update package (<code>.fwsc</code>), downloaded from the author’s site
+          on first use and kept with its saved flash. “Check for firmware updates” fetches a new copy; a changed
+          package starts a separate save so an update cannot overwrite an older version’s patches. Packages are unpacked by the page's own unpacker, <code>fwsc.js</code>; Felucca's GPL
+          package code (<code>fm1pkg.js</code>) stays out of the page.</p>
+        <p>The whole story, from recovering an undocumented CPU from its firmware to the two JITs and how each
+          step was checked, is in a technical report:
+          <a href="fm1-emu-report.pdf">Emulating a Synthesizer Before It Arrives</a> (PDF, 8 pages).</p>
+        <details>
+          <summary>More for the curious</summary>
+          <ul>
+            <li>The SMK-37 behind it: a JieLi AC791N (WL82) with 1 MB of flash, a 1.54-inch colour screen, 37 velocity
+              keys, 18 buttons, 16 RGB pads, 8 encoders, 4 faders, pitch and mod wheels, and USB / Bluetooth MIDI.</li>
+            <li>M-VAVE's firmware, X0X, Melodee and ChoralRoot use the second core; both cores are emulated.</li>
+            <li>In WebAssembly at 240 MHz, every firmware ran faster than real time on the development machine:
+              from 1.6× (X0X) to 3.7× (Hortator).</li>
+            <li>The front panel is drawn by the same Rust code as the native version, <code>fm1-live</code>, which
+              plays the firmwares in a window with audio and MIDI in.</li>
+            <li>Links keep a setup: <code>?fw=x0x&amp;mhz=120</code> picks the firmware and the clock;
+              <code>?jit=0</code> turns the JIT off; <code>?ahead=0</code> stops the emulator running ahead of the
+              audio (by up to one of the firmware's audio buffers, for an even load). The page also remembers your last
+              choices.</li>
+          </ul>
+        </details>
+      </section>
+
+      <section id="credits" aria-labelledby="h-credits">
+        <h2 id="h-credits">Source and credits</h2>
+        <p>Source for this app:
+          <a href="https://github.com/briksquared/fm1-emulator">github.com/briksquared/fm1-emulator</a>.
+          Third-party licences for bundled code and open firmwares are in the repository’s NOTICE and THIRD-PARTY files.</p>
+        <p>The firmwares are their authors' work, under the licences shown on each card. The list follows
+          <a data-catalog-link="">the open-license firmware catalog</a>.</p>
+        <p>Also here: <a href="fm1-sid/">FM-1 SID</a>, a firmware that makes the FM-1 a Commodore 64 SID synth, with a
+          step sequencer and stereo chorus, delay and reverb, and plays C64 tunes.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="site">
+  <div class="wrap">
+    <div class="about-site">
+      <b>SMK-37 Emulator</b>
+      <span>The M-VAVE SMK-37 in your browser. Not made by or affiliated with M-VAVE. The emulator's code is
+        MIT; each firmware is its author's, under its own licence. No firmware is hosted on this page.</span>
+      <span>Firmware lists from <a data-catalog-link="">the open-license firmware catalog ↗</a>.</span>
+    </div>
+    <div class="col">
+      <b>Code</b>
+      <a href="https://github.com/briksquared/fm1-emulator">Source on GitHub ↗</a>
+      <a href="https://github.com/briksquared/fm1-emulator/releases">Releases ↗</a>
+      <a href="https://github.com/briksquared/fm1-emulator/issues/new">Report an issue ↗</a>
+    </div>
+    <div class="col">
+      <b>More</b>
+      <a href="fm1-sid/">FM-1 SID</a>
+      <a href="fm1-emu-report.pdf">Technical report (PDF)</a>
+    </div>
+  </div>
+</footer>
+<script src="catalog-source.js?v=2"></script>
+<script src="issues.js?v=4"></script>
+<script src="overlay.js?v=80"></script>
+<script src="customize.js?v=67"></script>
+<script src="favorites.js?v=42"></script>
+<script src="catalog-revision.js?v=1"></script>
+<script src="gallery.js?v=75"></script>
+<script src="shortcuts.js?v=5"></script>
+<script src="extras.js?v=74"></script>
+<script src="transport.js?v=5"></script>
+<script type="module" src="turbo.js?v=4"></script>
+<script src="wavrec.js?v=4"></script>
+<script src="snapshot.js?v=1"></script>
+<script src="scope.js?v=6"></script>
+<script src="tuner.js?v=8"></script>
+<script src="midimon.js?v=7"></script>
+<script src="transpose.js?v=1"></script>
+<script src="chords.js?v=1"></script>
+<script src="arp.js?v=2"></script>
+<script src="scale.js?v=1"></script>
+<script src="assist.js?v=2"></script>
+<script src="notes.js?v=1"></script>
+<script src="fwinfo.js?v=6"></script>
+<script src="audition.js?v=2"></script>
+<script src="palette.js?v=16"></script>
+<script src="panic.js?v=2"></script>
+<script src="focus-lcd.js?v=7"></script>
+<script src="play-bar.js?v=4"></script>
+<script src="host-panel.js?v=2"></script>
+<script src="fxcc.js?v=2"></script>
+<script src="session-io.js?v=1"></script>
+<script src="help.js?v=11"></script>
+<script src="howto.js?v=2"></script>
+<script src="middrop.js?v=2"></script>
+<script src="midiplayer.js?v=65"></script>
+<script src="keys.js?v=88"></script>
+<script src="recorder.js?v=11"></script>
+<script src="tape.js?v=70"></script>
+<script src="banks.js?v=66"></script>
+<script src="stickers.js?v=84"></script>
+<script src="toolgroup.js?v=10"></script>
+<script src="rack-gens.js?v=6"></script>
+<script src="deck.js?v=120"></script>
+<script src="loader.js?v=2"></script>
+<script type="module" src="main.js?v=128"></script>
+<script type="module" src="install.js?v=106"></script>
+<script type="module" src="layout.js?v=3"></script>
+</body>
+</html>

@@ -58,6 +58,7 @@ class Fm1 extends AudioWorkletProcessor {
     this.calls = 0;
     this.bootToken = 0;
     this.snapshots = [];
+    this.recording = false;             // forwarding captured USB master-out samples to the page
     this.port.onmessageerror = () => this.port.postMessage({ type: "error", message: "a message could not be read" });
     this.port.onmessage = async (e) => {
       const m = e.data;
@@ -101,6 +102,8 @@ class Fm1 extends AudioWorkletProcessor {
         }
         else if (m.type === "analog") this.x.fm1_analog(m.idx, m.value);   // SMK-37: pads, faders, wheels
         else if (m.type === "vel") this.x.fm1_velocity(m.us);             // SMK-37: the next keys' velocity
+        else if (m.type === "usbrec") this.recording = !!m.on;            // start/stop capturing USB master-out to a .wav
+        else if (m.type === "usbstream") this.x.fm1_usb_audio_stream?.(m.on ? 1 : 0);  // start/stop the device->host stream on demand
       }
     };
   }
@@ -131,6 +134,10 @@ class Fm1 extends AudioWorkletProcessor {
     if (x.fm1_boot_fwsc(pkg, m.package.byteLength, 0, 0, m.mhz) !== 0) {
       throw new Error("not an FM-1 update package (or a DX7 bank it cannot use)");
     }
+    if (m.chip) {
+      x.fm1_flash_chip?.(m.chip);              // emulate a specific flash chip (1 Puya / 2 UC25HQ80); 0/absent = firmware default
+      x.fm1_flash_timing?.(m.timing | 0);      // 0 Typical / 1 Maximum (only applies once a chip is set)
+    }
     applyPackageResources(x, m.package);
     if (m.sectors?.byteLength && x.fm1_flash_restore(copy(m.sectors), m.sectors.byteLength) !== 0) {
       throw new Error("invalid saved flash sectors");
@@ -147,6 +154,8 @@ class Fm1 extends AudioWorkletProcessor {
     this.playing = false;               // the firmware's audio has started (the budget is capped)
     this.lastTiming = null;
     this.views = null;
+    this.recBuf = 0;                    // re-allocate the USB-recording scratch against this instance
+    this.recording = false;            // a reboot / firmware switch stops any USB capture in progress
     this.lcdRevision = null;
     this.reportFrames = 0;
     this.reportCalls = 0;
@@ -253,10 +262,43 @@ class Fm1 extends AudioWorkletProcessor {
       const transfer = [leds.buffer];
       if (lcd) transfer.push(lcd.buffer);
       if (pads) transfer.push(pads.buffer);
+      // Drain the device -> host master-out capture (USB audio recording) and track a peak per
+      // channel, so the page can show a live level meter. Only firmwares that stream it (Felucca…)
+      // return a channel count; for the rest this is a no-op.
+      let recCh = x.fm1_audio_rec_channels ? x.fm1_audio_rec_channels() : 0;
+      let recPeaks = null, recPieces = null, recLen = 0;
+      if (recCh && x.fm1_audio_rec) {
+        if (!this.recBuf) this.recBuf = x.fm1_alloc(8192 * 4);
+        recPeaks = new Float32Array(recCh);
+        // the whole interval drains from a frame boundary, so a running channel index stays aligned
+        let got, cpos = 0;
+        do {
+          got = x.fm1_audio_rec(this.recBuf, 8192) | 0;
+          if (got) {
+            const f = new Float32Array(x.memory.buffer, this.recBuf, got);
+            for (let i = 0; i < got; i++) {           // per-channel peak, for one meter bar each
+              const v = f[i] < 0 ? -f[i] : f[i];
+              if (v > recPeaks[cpos]) recPeaks[cpos] = v;
+              if (++cpos === recCh) cpos = 0;
+            }
+            if (this.recording) { (recPieces ||= []).push(f.slice(0, got)); recLen += got; }
+          }
+        } while (got === 8192);
+        transfer.push(recPeaks.buffer);
+      }
+      // when recording, hand this interval's captured samples (interleaved, 16-bit → f32) to the page
+      let recusb = null;
+      if (recPieces && recLen) {
+        recusb = new Float32Array(recLen);
+        let o = 0; for (const piece of recPieces) { recusb.set(piece, o); o += piece.length; }
+        transfer.push(recusb.buffer);
+      }
       // Report the preceding interval: its final postMessage is included in its timing.
       const ms = x.fm1_ms(), idle = x.fm1_idle_ms?.() ?? 0;
       this.port.postMessage({ type: "frame", seq: this.seq, lcd, leds, ms,
         audioIn: x.fm1_has_audio_in ? x.fm1_has_audio_in() : 0,
+        audioRec: recCh ? 1 : 0, recCh, recPeaks, recusb,
+        usbCan: x.fm1_usb_can_audio ? x.fm1_usb_can_audio() : 0,
         usr: x.fm1_has_usr ? x.fm1_has_usr() : 0,
         short: this.short, halted: x.fm1_halted(), jit: this.jit, pads, playing: this.playing,
         busy: this.lastTiming?.busy ?? 0, worst: this.lastTiming?.worst ?? 0,

@@ -1,6 +1,6 @@
 // Firmware radar panel: scan → review → apply selected finds. Pending scans live in a
 // separate localStorage key until Apply, so a scan never silently changes the running list.
-import { scanCatalog, classifyScan, isSafeRemembered } from "./catalog-updates.js?v=5";
+import { scanCatalog, classifyScan, isSafeRemembered } from "./catalog-updates.js?v=6";
 
 const PENDING_KEY = "fm1.firmware-radar.pending.v1";
 const LAST_KEY = "fm1.firmware-radar.last.v1";
@@ -62,6 +62,7 @@ export function wireRadar({
   store,
 }) {
   const scan = document.getElementById("firmware-radar-scan");
+  const updates = document.getElementById("firmware-radar-updates");
   const apply = document.getElementById("firmware-radar-apply");
   const discard = document.getElementById("firmware-radar-discard");
   const reset = document.getElementById("firmware-radar-reset");
@@ -181,13 +182,14 @@ export function wireRadar({
     renderList();
   });
 
-  scan.addEventListener("click", async () => {
+  async function runScan(btn, startLabel) {
     scan.disabled = true;
-    scan.classList.add("scanning");
+    if (updates) updates.disabled = true;
+    btn.classList.add("scanning");
     apply.hidden = true;
     if (discard) discard.hidden = true;
     status.dataset.error = "false";
-    status.textContent = "Scanning the live open-source catalog…";
+    status.textContent = startLabel;
     list.hidden = true;
     try {
       const result = await scanCatalog(bundledCatalog, fetch, { previous: radarRemembered });
@@ -223,9 +225,13 @@ export function wireRadar({
       status.textContent = `Firmware scan failed: ${error.message}`;
     } finally {
       scan.disabled = false;
-      scan.classList.remove("scanning");
+      if (updates) updates.disabled = false;
+      btn.classList.remove("scanning");
     }
-  });
+  }
+
+  scan.addEventListener("click", () => runScan(scan, "Scanning the live open-source catalog…"));
+  updates?.addEventListener("click", () => runScan(updates, "Checking the live catalog for newer versions…"));
 
   apply.addEventListener("click", () => {
     const chosen = selectedEntries();
@@ -258,4 +264,5 @@ export function wireRadar({
 
   syncChrome();
   scan.disabled = false;
+  if (updates) updates.disabled = false;
 }

@@ -51,6 +51,7 @@
   let base = 48;                 // left-most key (C3); octave buttons shift by 12
   let vel = 100, gate = 0.6, bpm = 120, swing = 0, inversion = 0, humanize = 0;
   let strumMs = 0, strumDir = "up", strumFlip = false, touchVel = false, velCurve = "linear";
+  let atMode = "off";            // aftertouch sent by dragging up/down on a held key: off | chan (0xD0) | poly (0xA0)
   let hold = false; const sustainOff = []; let holdBtn = null;   // sustain pedal: deferred note-offs
   let padsOn = false, padRoots = [];                             // scale-degree chord pads
   // progression sequencer: a list of degree roots clocked at the tempo, played through the engine
@@ -384,15 +385,51 @@
     const t = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
     return Math.max(8, Math.min(127, Math.round(20 + t * 107)));
   }
+  // aftertouch: how far down the held key the pointer is now (bottom = max pressure), 0..127
+  function posPress(el, clientY) {
+    if (!el) return 0;
+    const r = el.getBoundingClientRect(); if (!r.height) return 0;
+    const t = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+    return Math.max(0, Math.min(127, Math.round(t * 127)));
+  }
+  // send pressure to the engine: channel pressure (one value for the whole channel) or poly key
+  // pressure (per note — only the note under the finger that moved, never every sounding note).
+  function sendPressure(p, note) {
+    if (atMode === "chan") sendRaw([0xd0, p]);
+    else if (atMode === "poly") { if (note != null) sendRaw([0xa0, note, p]); }
+  }
   function wireKeyboard() {
-    const pdown = new Map();
-    kb.addEventListener("pointerdown", (e) => { e.preventDefault(); const el = keyEl(e.target); const n = keyNote(el); if (n == null) return; pdown.set(e.pointerId, n); play(n, true, posVel(el, e.clientY)); });
+    const pdown = new Map(), pel = new Map(), lastP = new Map();
+    kb.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); const el = keyEl(e.target); const n = keyNote(el); if (n == null) return;
+      pdown.set(e.pointerId, n); pel.set(e.pointerId, el); lastP.set(e.pointerId, -1);
+      play(n, true, posVel(el, e.clientY));
+    });
     kb.addEventListener("pointermove", (e) => {
       if (!pdown.has(e.pointerId)) return;
       const el = keyEl(document.elementFromPoint(e.clientX, e.clientY)); const n = keyNote(el); const prev = pdown.get(e.pointerId);
-      if (n != null && n !== prev) { play(prev, false); play(n, true, posVel(el, e.clientY)); pdown.set(e.pointerId, n); }
+      if (n != null && n !== prev) {                 // slid onto a different key: retrigger, reset the pressure baseline
+        play(prev, false); play(n, true, posVel(el, e.clientY));
+        pdown.set(e.pointerId, n); pel.set(e.pointerId, el); lastP.set(e.pointerId, -1);
+      } else if (atMode !== "off") {                 // staying on the held key: vertical drag = aftertouch
+        const p = posPress(pel.get(e.pointerId), e.clientY);
+        if (p !== lastP.get(e.pointerId)) { lastP.set(e.pointerId, p); sendPressure(p, pdown.get(e.pointerId)); }
+      }
     });
-    const up = (e) => { if (pdown.has(e.pointerId)) { play(pdown.get(e.pointerId), false); pdown.delete(e.pointerId); } };
+    const up = (e) => {
+      if (!pdown.has(e.pointerId)) return;
+      // Zero pressure before the note-off clears the voice — but only for THIS finger. In poly,
+      // zero just this finger's note; in chan, recompute the channel value from the fingers still
+      // down (don't silence notes another finger is still pressing).
+      if (atMode === "poly") sendPressure(0, pdown.get(e.pointerId));
+      else if (atMode === "chan") {
+        let maxP = -1;
+        for (const [pid, pr] of lastP) if (pid !== e.pointerId && pdown.has(pid)) maxP = Math.max(maxP, pr);
+        sendRaw([0xd0, maxP < 0 ? 0 : maxP]);
+      }
+      play(pdown.get(e.pointerId), false);
+      pdown.delete(e.pointerId); pel.delete(e.pointerId); lastP.delete(e.pointerId);
+    };
     kb.addEventListener("pointerup", up); kb.addEventListener("pointercancel", up); window.addEventListener("pointerup", up);
   }
 
@@ -458,6 +495,7 @@
       <div class="krow"><button id="k-pcroute" style="flex:1">Play with computer keys</button></div>
       <div class="krow"><button id="k-hw" style="flex:1">Assist hardware MIDI</button><button id="k-labels" style="flex:0 0 auto">Labels</button></div>
       <div class="krow"><button id="k-touchvel" style="flex:1">Touch-sensitive keys</button></div>
+      <div class="krow"><button id="k-at" style="flex:1" title="Aftertouch — drag up/down on a held key to send pressure">Aftertouch: Off</button></div>
       <div class="krow"><span class="cap">Scale</span><select id="k-root">${rootOpts}</select><select id="k-scale">${scaleOpts}</select></div>
       <div class="krow"><span class="cap">Chord</span><select id="k-chord">${chordOpts}</select>
         <select id="k-inv" title="Chord inversion"><option value="0">root</option><option value="1">1st inv</option><option value="2">2nd inv</option><option value="3">3rd inv</option></select></div>
@@ -536,6 +574,19 @@
     const syncTv = () => { tvBtn.classList.toggle("on", touchVel); };
     tvBtn.onclick = () => { touchVel = !touchVel; try { localStorage.setItem("fm1.keys.touchvel", touchVel ? "1" : "0"); } catch {} syncTv(); status(touchVel ? "Touch-sensitive: hit lower on a key = louder." : "Click or tap the keys. Boot a firmware (Start) first."); };
     syncTv();
+
+    // aftertouch: cycle Off -> Channel -> Poly; drag up/down on a held key to send pressure (persisted)
+    const atBtn = pop.querySelector("#k-at");
+    const AT_LABEL = { off: "Aftertouch: Off", chan: "Aftertouch: Channel", poly: "Aftertouch: Poly" };
+    try { const s = localStorage.getItem("fm1.keys.at"); if (s === "chan" || s === "poly") atMode = s; } catch {}
+    const syncAt = () => { atBtn.textContent = AT_LABEL[atMode]; atBtn.classList.toggle("on", atMode !== "off"); };
+    atBtn.onclick = () => {
+      atMode = atMode === "off" ? "chan" : atMode === "chan" ? "poly" : "off";
+      try { localStorage.setItem("fm1.keys.at", atMode); } catch {}
+      syncAt();
+      status(atMode === "off" ? "Aftertouch off." : `Aftertouch: ${atMode === "chan" ? "channel pressure" : "poly key pressure"}. Hold a key and drag up/down.`);
+    };
+    syncAt();
 
     // velocity curve + sustain (Hold). Space is a momentary pedal while the panel is open.
     pop.querySelector("#k-curve").onchange = (e) => { velCurve = e.target.value; };

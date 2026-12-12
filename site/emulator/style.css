@@ -28,10 +28,24 @@ kbd { display: inline-block; min-width: 1.7em; padding: 0 5px; border: 1px solid
 /* ---------------------------------------------------------------- the site's header and footer (compact one-page chrome) */
 .wrap { max-width: 1360px; margin: 0 auto; padding-inline: 16px; }
 header.site { border-bottom: 1px solid var(--rule); background: var(--bar); }
-header.site .wrap { padding-block: 4px; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px 10px; min-height: 32px; }
-.brand { display: flex; align-items: center; gap: 7px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 13px; }
+header.site .wrap { padding-block: 3px; display: flex; flex-wrap: nowrap; align-items: center; gap: 5px 9px; min-height: 28px; }
+.brand { display: flex; align-items: center; gap: 6px; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 12px; }
 .brand:hover { color: var(--ink); }
 .brand-name { letter-spacing: .04em; }
+/* FM-1 ↔ SMK-37 device switcher: a segmented toggle by the brand. The same markup sits on both
+   pages (the SMK-37 page's <base href="../"> makes "./" and "smk37/" resolve the same either way);
+   the active half is chosen by the page's data-device. */
+.device-switch { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 2px;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--well); }
+/* each segment is a real button: inactive = outlined, active = filled accent (never a bare link) */
+.device-switch a { padding: 2px 9px; border: 1px solid var(--line); border-radius: 5px; font-size: 11px; font-weight: 600;
+  letter-spacing: .03em; line-height: 1.55; white-space: nowrap; text-decoration: none; color: var(--dim, #9aa0a6);
+  background: var(--card, #121212); transition: background .12s, color .12s, border-color .12s; }
+.device-switch a:hover { color: var(--ink, #e9edf2); border-color: var(--amber-lo, #b0b0b0); }
+.device-switch a.on,
+.device-switch a[data-dev="fm1"] { background: var(--amber-ink, #e8e8e8); color: var(--ui-on-accent, #111); border-color: var(--amber-ink, #e8e8e8); }
+html[data-device="smk37"] .device-switch a[data-dev="fm1"] { background: var(--card, #121212); color: var(--dim, #9aa0a6); border-color: var(--line); }
+html[data-device="smk37"] .device-switch a[data-dev="smk37"] { background: var(--amber-ink, #e8e8e8); color: var(--ui-on-accent, #111); border-color: var(--amber-ink, #e8e8e8); }
 .logo { width: 20px; height: 20px; border-radius: 5px; display: block; object-fit: cover; }
 .logo.worker-mark { border-radius: 5px; }
 /* the device switch: one segment per device */
@@ -39,10 +53,10 @@ header.site .wrap { padding-block: 4px; display: flex; flex-wrap: nowrap; align-
 .devices a, .devices span { padding: 4px 12px; border-radius: 6px; font-size: 13px; text-decoration: none; color: var(--dim); }
 .devices a:hover { color: var(--ink); }
 .devices [aria-current] { background: var(--line); color: var(--ink); font-weight: 500; }
-.sitenav { display: flex; flex-wrap: nowrap; gap: 1px; font-size: 12.5px; align-items: center; }
-.sitenav a, .sitenav .sitelink { color: var(--text); text-decoration: none; padding: 3px 7px; border-radius: 5px; }
+.sitenav { display: flex; flex-wrap: nowrap; gap: 1px; font-size: 11.5px; align-items: center; }
+.sitenav a, .sitenav .sitelink { color: var(--text); text-decoration: none; padding: 2px 6px; border-radius: 5px; }
 .sitenav a:hover, .sitenav .sitelink:hover { color: var(--ink); background: var(--rule); }
-.site-more { position: relative; z-index: 61; margin-left: auto; font-size: 12.5px; }
+.site-more { position: relative; z-index: 61; margin-left: auto; font-size: 11.5px; }
 .site-more > summary { list-style: none; cursor: pointer; color: var(--text); padding: 3px 8px; border-radius: 5px; user-select: none; }
 .site-more > summary::-webkit-details-marker { display: none; }
 .site-more > summary::after { content: " ▾"; font-size: 8px; opacity: .7; }
@@ -184,6 +198,25 @@ h1.deck-brand { display: flex; align-items: center; gap: 8px; }
   .deck { order: -1; }
   .side { position: static; max-height: none; max-width: 100%; overflow: visible; }
 }
+/* The SMK-37 is a wide landscape keyboard, so a narrow 168px "Firmware and controls" column beside it
+   stacks tall and forces a long scroll. On the SMK-37 page (desktop widths; ≤1000px already stacks),
+   drop that left sidebar to a full-width row BELOW the machine, its boxes flowing across the width as
+   wide as the panel. The right "Saves and MIDI" column stays beside the machine. Class chain beats the
+   .side.bar.side-left width rule above. */
+@media (min-width: 1001px) {
+  html[data-device="smk37"] .player { align-items: flex-start; }
+  html[data-device="smk37"] .deck { order: 1; }
+  html[data-device="smk37"] .side.bar.side-left { order: 2; }
+  html[data-device="smk37"] .side.bar.side-right { order: 3; }
+  html[data-device="smk37"] .side.bar {
+    flex: 1 1 100%; max-width: 100%; align-self: stretch;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;
+  }
+  /* Each box sizes to its own content, not stretched to the tallest column. Without this a
+     collapsed box (e.g. the closed Firmware radar) balloons into a huge empty rectangle to
+     match the tall controls box beside it. */
+  html[data-device="smk37"] .side.bar > .box { align-self: start; }
+}
 .box { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 11px 13px;
        display: flex; flex-direction: column; gap: 7px; min-width: 0; }
 .box > label { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--dim); font-size: 13px; }
@@ -191,6 +224,15 @@ h1.deck-brand { display: flex; align-items: center; gap: 8px; }
 .box .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .sel { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 62%; }
 .sel select { max-width: 100%; }
+/* SMK-37 flash / recovery / browse panels are wider than the FM-1's, so the 62%-capped controls
+   above drift to the right edge and leave a dead gap mid-row. On the SMK-37 let the control side
+   fill the row instead (space-between then has no slack to spread), so dropdowns line up in a tidy
+   column. Capped so a full-width box can't stretch one absurdly wide. */
+html[data-device="smk37"] .box > label select,
+html[data-device="smk37"] .box > label .sel { flex: 1 1 auto; max-width: 320px; }
+/* The install panel (flashing + recovery) injects its own !important field styles from install.js,
+   so its dropdowns need an equally forceful but more specific override to fill the same way. */
+html[data-device="smk37"] .fi-field select { flex: 1 1 auto !important; max-width: 320px !important; }
 #about { margin: 0; color: var(--text); font-size: 13px; overflow-wrap: anywhere;
          max-height: 92px; overflow-y: auto; }   /* a small scrollable blurb, not a tall wall of text */
 #about b { display: block; color: var(--ink); font-size: 16px; font-weight: 600; }
@@ -363,10 +405,19 @@ section.box[aria-labelledby="h-play-from"],
 .side #gal-side { padding: 3px 6px; font-size: 10.5px; margin-bottom: 4px; }
 .side-left .box { gap: 4px; }
 .side .update-box button, .side .radar-actions button {
-  padding: 3px 6px; font-size: 10px; min-height: 0; line-height: 1.25;
-  white-space: normal; overflow: visible; text-overflow: clip; height: auto;
+  width: auto; flex: 0 0 auto; padding: 4px 11px; font-size: 10.5px; min-height: 0; line-height: 1.3;
+  white-space: nowrap; overflow: visible; text-overflow: clip; height: auto; border-radius: 999px;
 }
-.side .update-box button.quiet { font-size: 9.5px; padding: 2px 5px; }
+.side .update-box button.quiet { font-size: 9.5px; padding: 3px 9px; }
+/* The two scan buttons are the radar's main actions — amber-outlined, fill on hover. */
+#firmware-radar-scan, #firmware-radar-updates {
+  border-color: color-mix(in srgb, var(--amber) 42%, var(--rule)); color: var(--ink);
+}
+#firmware-radar-scan:hover:not(:disabled), #firmware-radar-updates:hover:not(:disabled) {
+  border-color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent);
+}
+#firmware-radar-scan:disabled, #firmware-radar-updates:disabled { opacity: .5; cursor: default; }
+.update-box button.scanning { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 10%, transparent); }
 .side .box .row { gap: 4px; }
 #about { order: -1; background: var(--card); border: 1px solid var(--rule); border-radius: 9px;
          padding: 9px 11px; margin: 0 0 2px; font-size: 12px; line-height: 1.45; }
@@ -391,7 +442,7 @@ select { padding: 6px 8px; font-size: 12.5px; }
 .update-box:has(.scanning) .update-radar i::before { animation: radar-sweep .9s linear infinite; }
 @keyframes radar-sweep { to { transform: rotate(360deg); } }
 .update-box p { margin: 0; color: var(--dim); font-size: 11px; line-height: 1.35; }
-.radar-actions { display: grid; gap: 5px; }
+.radar-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .update-box button { width: 100%; }
 .update-box button[hidden] { display: none; }
 .update-box button.primary { color: var(--ui-on-accent, #201607); background: var(--amber); border-color: var(--amber); font-weight: 700; }
@@ -434,6 +485,15 @@ select { padding: 6px 8px; font-size: 12.5px; }
 .deck.fm1-fitted canvas { max-width: 100%; }
 .player > *, .side > *, .box { min-width: 0; }
 header.site .wrap { min-width: 0; row-gap: 6px; }
+/* The one-line top bar scales down smoothly as the window narrows — it never wraps or clips.
+   Each piece is at its full size on a wide window and shrinks (down to a readable floor) as width drops. */
+header.site .wrap { gap: clamp(4px, 0.6vw, 10px); }
+header.site .brand { font-size: clamp(10px, calc(0.55vw + 6px), 13px); }
+header.site .brand .logo { width: clamp(15px, 1.4vw, 18px); height: clamp(15px, 1.4vw, 18px); }
+header.site .device-switch a { font-size: clamp(9px, calc(0.45vw + 5.3px), 11px); }
+header.site .sitenav { font-size: clamp(9px, calc(0.5vw + 5.1px), 11.5px); }
+header.site .site-more { font-size: clamp(9px, calc(0.5vw + 5.1px), 11.5px); }
+header.site .fm1-deck-ctls { font-size: clamp(9px, calc(0.45vw + 5px), 11px); gap: clamp(3px, 0.5vw, 8px); }
 
 /* ===== Hardware finish: a matte enclosure, raised controls, pressed states =====
    Only gradients and box-shadows (no blur filters), so it stays cheap with software rendering. */

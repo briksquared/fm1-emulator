@@ -7,10 +7,16 @@ import { createPackageVault } from "./flash-vault.js?v=2";
 import { loadWindowsUsbPolicy, blockedOnWindows, blockReason } from "./windows-usb-policy.js?v=1";
 
 const params = new URLSearchParams(location.search);
+// Which device's page this install panel is on: the FM-1 (index.html) or the SMK-37
+// (smk37/index.html, <html data-device="smk37">, served with <base href="../">). DEV_NAME is the
+// user-facing product word; CATALOG_PREFIX points the catalog fetch at that device's own list.
+const SMK = document.documentElement.dataset.device === "smk37";
+const DEV_NAME = SMK ? "SMK-37" : "FM-1";
+const CATALOG_PREFIX = SMK ? "smk37/" : "";
 let cat = { firmwares: [] };
 try {
   const rev = await (globalThis.FM1CatalogRevision ? globalThis.FM1CatalogRevision() : Promise.resolve("0"));
-  cat = await (await fetch(`firmwares.json?v=${rev}`)).json();
+  cat = await (await fetch(`${CATALOG_PREFIX}firmwares.json?v=${rev}`)).json();
 } catch (e) { console.warn("firmware catalog not loaded:", e); }
 await loadWindowsUsbPolicy();
 
@@ -115,8 +121,8 @@ function build(side) {
   const box = document.createElement("section");
   box.className = "box install-box future-install";
   box.innerHTML = `
-    <div class="fi-head"><div class="fi-eye"><i></i> FM-1 FIRMWARE</div><h2>Install firmware</h2><p class="fi-pitch">Install a firmware on your FM-1 over USB, and get help if an install stops.</p></div>
-    <div class="fi-core"><div class="fi-scope"><span class="fi-orb" id="inst-orb"></span><span class="fi-connwrap"><b id="inst-state">NOT CHECKED</b><span id="inst-conn">Press Check to look for it</span></span><button type="button" id="inst-conn-more" aria-expanded="false" aria-controls="inst-conn-help" aria-label="More about this connection state" title="More about this" hidden>?</button><button type="button" id="inst-usb-fix" hidden aria-label="Repair FM-1 USB driver" style="margin-left:auto;align-self:center;background:#4a1a1a;border:1px solid #a04040;color:#ffc8c8;border-radius:6px;font:9.5px 'Space Mono',monospace;letter-spacing:.06em;padding:2px 8px;cursor:pointer">FIX USB</button><button type="button" id="inst-scan" aria-label="Check the FM-1 connection" style="margin-left:4px;align-self:center;background:var(--well);border:1px solid var(--line);color:var(--ink);border-radius:6px;font:9.5px 'Space Mono',monospace;letter-spacing:.08em;padding:2px 8px;cursor:pointer">CHECK</button></div>
+    <div class="fi-head"><div class="fi-eye"><i></i> ${DEV_NAME} FIRMWARE</div><h2>Install firmware</h2><p class="fi-pitch">Install a firmware on your ${DEV_NAME} over USB, and get help if an install stops.</p></div>
+    <div class="fi-core"><div class="fi-scope"><span class="fi-orb" id="inst-orb"></span><span class="fi-connwrap"><b id="inst-state">NOT CHECKED</b><span id="inst-conn">Press Check to look for it</span></span><button type="button" id="inst-conn-more" aria-expanded="false" aria-controls="inst-conn-help" aria-label="More about this connection state" title="More about this" hidden>?</button><button type="button" id="inst-usb-fix" hidden aria-label="Repair ${DEV_NAME} USB driver" style="margin-left:auto;align-self:center;background:#4a1a1a;border:1px solid #a04040;color:#ffc8c8;border-radius:6px;font:9.5px 'Space Mono',monospace;letter-spacing:.06em;padding:2px 8px;cursor:pointer">FIX USB</button><button type="button" id="inst-scan" aria-label="Check the ${DEV_NAME} connection" style="margin-left:4px;align-self:center;background:var(--well);border:1px solid var(--line);color:var(--ink);border-radius:6px;font:9.5px 'Space Mono',monospace;letter-spacing:.08em;padding:2px 8px;cursor:pointer">CHECK</button></div>
     <p class="fi-connhelp" id="inst-conn-help" role="note" hidden></p>
     <div class="fi-field"><label>Firmware <select id="inst-fw" aria-label="Firmware to install"></select></label></div>
     <input type="file" id="inst-file" accept=".fwsc" hidden>
@@ -124,7 +130,7 @@ function build(side) {
     <p class="fi-before">USB <b>data</b> cable. Leave it on until it restarts.</p>
     <div class="fi-subrow"><button type="button" id="inst-resume">Finish interrupted install</button><button type="button" id="inst-rollback-top" hidden>Roll back</button></div>
     <div class="fi-progress" id="inst-prog" aria-hidden="true"><div class="fi-progress-track"></div></div>
-    <p id="inst-status" class="fi-readout" role="status" aria-live="polite">Pick a firmware, connect the FM-1, then press Install.</p>
+    <p id="inst-status" class="fi-readout" role="status" aria-live="polite">Pick a firmware, connect the ${DEV_NAME}, then press Install.</p>
     <div class="fi-file"><button type="button" id="inst-upload-link" title="Install a .fwsc firmware file from this computer instead of one from the list">Choose .fwsc…</button><span class="fi-fname" id="inst-file-name">or pick one from the list</span></div></div>
     <details id="inst-recovery" class="fi-recovery">
       <summary>Recovery and help</summary>
@@ -135,20 +141,20 @@ function build(side) {
         <button type="button" id="inst-copy">Copy troubleshooting info</button>
       </div>
       <ol>
-        <li><b>No flash backup is made.</b> This app cannot read the FM-1. Before any first install, open <b>Advanced recovery</b> and back up the whole flash if you may want today’s firmware or on-device songs.</li>
-        <li><b>You flash at your own risk.</b> A write can brick the unit. The author of this app is not responsible for a bricked or damaged FM-1 or lost songs.</li>
-        <li><b>Install stopped?</b> Do not switch the FM-1 off. Reconnect and press <b>Check connection again</b>. If it shows update mode, press <b>Finish interrupted install</b>. The exact package bytes are kept on this computer for Finish / Roll back after a reload.</li>
+        <li><b>No flash backup is made.</b> This app cannot read the ${DEV_NAME}. Before any first install, open <b>Advanced recovery</b> and back up the whole flash if you may want today’s firmware or on-device songs.</li>
+        <li><b>You flash at your own risk.</b> A write can brick the unit. The author of this app is not responsible for a bricked or damaged ${DEV_NAME} or lost songs.</li>
+        <li><b>Install stopped?</b> Do not switch the ${DEV_NAME} off. Reconnect and press <b>Check connection again</b>. If it shows update mode, press <b>Finish interrupted install</b>. The exact package bytes are kept on this computer for Finish / Roll back after a reload.</li>
         <li><b>Roll back</b> rewrites the last firmware this app successfully installed on this computer — not a dump of the chip. If that package is missing, restore from a full flash backup (Advanced recovery).</li>
-        <li>Use a direct USB data cable (not charge-only, no hub). Only FM-1 packages are accepted; other models are refused before any write.</li>
+        <li>Use a direct USB data cable (not charge-only, no hub). Only ${DEV_NAME} packages are accepted; other models are refused before any write.</li>
       </ol>
       <div class="fi-triage" id="inst-triage">
         <h3>Screen black or not found?</h3>
-        <p>A black screen has more than one cause. First find out what the computer can see. This check only looks; it sends nothing to the FM-1.</p>
+        <p>A black screen has more than one cause. First find out what the computer can see. This check only looks; it sends nothing to the ${DEV_NAME}.</p>
         <button type="button" id="inst-triage-check">Check what is connected</button>
         <p class="fi-verdict" id="inst-triage-result" role="status" aria-live="polite"></p>
         <details id="inst-triage-steps"><summary>If nothing is found: steps, in order</summary>
           <ol>
-            <li>Use a cable known to carry data, plugged straight into the computer. Charge the FM-1.</li>
+            <li>Use a cable known to carry data, plugged straight into the computer. Charge the ${DEV_NAME}.</li>
             <li>Leave it switched on for two minutes, then check again. Felucca-family firmware restarts itself into the chip's download mode after repeated failed starts.</li>
             <li>Felucca-family firmware: switch off, hold <b>OCT−</b> and <b>OCT+</b> while switching on, keep holding about 10 seconds, then check again. The screen may stay black.</li>
             <li>Still nothing? Stop here, and do not keep switching it off and on. "Not detected" does not prove the boot area is damaged: a cable, port, battery, Windows driver or a firmware-specific start state can look the same. Installing again cannot reach a unit the computer does not see. What other owners have done next is in <b>Advanced recovery</b> below.</li>
@@ -158,13 +164,15 @@ function build(side) {
       <details id="inst-advanced" class="fi-adv">
         <summary>Advanced recovery (external tools, optional)</summary>
         <div class="fi-adv-body">
-          <p><b>What this app can do:</b> check the connection, install a checked FM-1 package over USB-MIDI, and finish an install that stopped while the FM-1 waits in update mode.</p>
-          <p><b>What it cannot do:</b> read or back up the FM-1's flash, or reach the chip's download mode. In download mode Windows shows a USB disk called “WL82 UBOOT1.00”; that is not a MIDI device, so this app (and any browser MIDI page) cannot use it.</p>
+          <p><b>What this app can do:</b> check the connection, install a checked ${DEV_NAME} package over USB-MIDI, and finish an install that stopped while the ${DEV_NAME} waits in update mode.</p>
+          <p><b>What it cannot do:</b> read or back up the ${DEV_NAME}'s flash, or reach the chip's download mode. In download mode Windows shows a USB disk called “WL82 UBOOT1.00”; that is not a MIDI device, so this app (and any browser MIDI page) cannot use it.</p>
           <p><b>Two flash chips:</b> early units report JEDEC id <code>0x856014</code> (Puya); 2026 units with the logo on the front report <code>0xB36014</code> (UC25HQ80). Same 1&nbsp;MiB size. Older firmware that only knows the Puya id can look “broken” on a UC25 unit (saves vanish after power-off, updates stall) — install a UC25-aware package (e.g. AURORA 0.9.1+) via download mode after a full backup. External recovery tools here accept both ids.</p>
-          <p><b>Windows USB driver stuck after a reflash?</b> If the computer sees the FM-1 on USB but <b>Check</b> finds no MIDI (often error 10 on USB audio after MASIF or a stale cache), press <b>Fix USB</b> next to Check once (Administrator). Then install <b>Mutable Dreams</b> or Felucca from the list — MASIF is not offered here on Windows because its USB stack does not enumerate MIDI. If the FM-1 screen shows <b>USB RESCUE</b>, connect USB, open this installer, and keep audio off in recovery while the update runs.</p>
+          <p><b>Windows USB driver stuck after a reflash?</b> If the computer sees the ${DEV_NAME} on USB but <b>Check</b> finds no MIDI (often error 10 on USB audio after MASIF or a stale cache), press <b>Fix USB</b> next to Check once (Administrator). Then install <b>Mutable Dreams</b> or Felucca from the list — MASIF is not offered here on Windows because its USB stack does not enumerate MIDI. If the ${DEV_NAME} screen shows <b>USB RESCUE</b>, connect USB, open this installer, and keep audio off in recovery while the update runs.</p>
           <p><b>Download mode or a full backup:</b> the desktop app can open a bundled <b>flash recovery tool</b> in its own window (Windows). This app does not control that window. Back up the whole flash first; if Windows offers to format a disk, press Cancel.</p>
+          <p><button type="button" id="inst-native-recovery">Recovery flash the selected firmware</button></p>
+          <p class="dim" style="font-size:10px;margin:-4px 0 8px">Forces the ${DEV_NAME} into download mode, backs up the whole flash to your Documents, then writes and verifies — for when a firmware won't answer the normal installer. Needs administrator.</p>
           <p><button type="button" id="inst-device-lab">Open flash recovery tool</button></p>
-          <p><b>No USB device at all, after the steps above:</b> some owners use a small RP2040 board wired to the FM-1’s USB data lines to force the chip’s download mode. That path is unofficial, needs wiring, and is at your own risk; it does not repair a damaged boot area.</p>
+          <p><b>No USB device at all, after the steps above:</b> some owners use a small RP2040 board wired to the ${DEV_NAME}’s USB data lines to force the chip’s download mode. That path is unofficial, needs wiring, and is at your own risk; it does not repair a damaged boot area.</p>
         </div>
       </details>
     </details>`;
@@ -352,9 +360,9 @@ function build(side) {
     const plausible = live.find((i) => !isKnownOtherGear(i.name) && !isCandidatePort(i.name));
     if (confirmedName) setConn("CONNECTED", `${confirmedId || confirmedName} · ready`, "ok");
     else if (named) setConn("CONNECTED", `${named.name} · ready`, "ok", `Seen “${named.name}”. Press Check for the firmware identity string.`);
-    else if (plausible) setConn("PLUGGED IN", "Press Check to confirm", "update", `Seen: ${plausible.name}. Press Check to confirm it is the FM-1.`);
-    else if (live.length === 0) setConn("NOT FOUND", "No USB-MIDI device", "warn", "Use a USB data cable (charge-only cables carry no data) straight into the computer, and switch the FM-1 on. Screen black? Open Recovery and help, then Screen black or not found?");
-    else setConn("NOT FOUND", "Only other MIDI gear", "warn", `Seen: ${names.join(", ")}. Connect the FM-1 with a USB data cable.`);
+    else if (plausible) setConn("PLUGGED IN", "Press Check to confirm", "update", `Seen: ${plausible.name}. Press Check to confirm it is the ${DEV_NAME}.`);
+    else if (live.length === 0) setConn("NOT FOUND", "No USB-MIDI device", "warn", `Use a USB data cable (charge-only cables carry no data) straight into the computer, and switch the ${DEV_NAME} on. Screen black? Open Recovery and help, then Screen black or not found?`);
+    else setConn("NOT FOUND", "Only other MIDI gear", "warn", `Seen: ${names.join(", ")}. Connect the ${DEV_NAME} with a USB data cable.`);
   }
   async function windowsUsbDriverHint() {
     lastDriverBad = false;
@@ -388,10 +396,10 @@ function build(side) {
   async function runUsbRepair() {
     if (!window.FM1Desktop?.repairFm1Usb || scanning || busy) return;
     setConn("REPAIRING…", "Fixing USB driver…", "checking", "Approve Administrator if Windows asks.");
-    status("Repairing FM-1 USB driver…");
+    status(`Repairing ${DEV_NAME} USB driver…`);
     const r = await window.FM1Desktop.repairFm1Usb({ quick: false });
     if (!r?.ok) { status(r?.message || "USB repair could not start."); setConn("REPAIR FAILED", r?.message || "Could not start repair", "warn"); return; }
-    status("USB repair ran. Unplug the FM-1 for 5 seconds, replug, then press Check.");
+    status(`USB repair ran. Unplug the ${DEV_NAME} for 5 seconds, replug, then press Check.`);
     await new Promise((res) => setTimeout(res, 4000));
     await refreshConn();
   }
@@ -431,10 +439,10 @@ function build(side) {
       }
       if (r.found && r.inUpdateMode) setConn("UPDATE MODE", "Keep it on · press Finish", "update", `${r.id} is waiting in update mode. Do not switch it off; press Finish interrupted install with the same firmware.`);
       else if (r.found) setConn("CONNECTED", `${r.id} · ready`, "ok", `On “${r.name}”. Ready to install.`);
-      else if (r.code === "nomidi") setConn("NOT FOUND", drv ? "USB driver error" : "No USB-MIDI device", "warn", drv || "Use a USB data cable (charge-only cables carry no data) straight into the computer, and switch the FM-1 on. Screen black? Open Recovery and help, then Screen black or not found?");
-      else if (r.code === "noport") setConn("NOT FOUND", drv ? "USB driver error" : "FM-1 not among MIDI devices", "warn", (drv || `Seen: ${r.ports.join(", ")}. Use a USB data cable straight into the computer, or try another port.`));
+      else if (r.code === "nomidi") setConn("NOT FOUND", drv ? "USB driver error" : "No USB-MIDI device", "warn", drv || `Use a USB data cable (charge-only cables carry no data) straight into the computer, and switch the ${DEV_NAME} on. Screen black? Open Recovery and help, then Screen black or not found?`);
+      else if (r.code === "noport") setConn("NOT FOUND", drv ? "USB driver error" : `${DEV_NAME} not among MIDI devices`, "warn", (drv || `Seen: ${r.ports.join(", ")}. Use a USB data cable straight into the computer, or try another port.`));
       else if (r.code === "busy") setConn("PORT BUSY", "Another app is using it", "warn", "Set MIDI in and MIDI out to Off (under Play from), close DAWs and other MIDI tools, then press Check again. Use USB for flash — not Bluetooth.");
-      else setConn("NO ANSWER", "Nothing answered as an FM-1", "warn", `${drv} Ports checked: ${r.ports.join(", ") || "none"}. Open Recovery and help, then Screen black or not found?`.trim());
+      else setConn("NO ANSWER", `Nothing answered as an ${DEV_NAME}`, "warn", `${drv} Ports checked: ${r.ports.join(", ") || "none"}. Open Recovery and help, then Screen black or not found?`.trim());
     } catch (e) {
       const code = (e && e.code) || "error";
       setConn(code === "midiperm" ? "ACCESS DENIED" : "CHECK FAILED", code === "midiperm" ? "MIDI access was not allowed" : "The check did not finish", "warn", (e && e.message) || String(e));
@@ -452,7 +460,7 @@ function build(side) {
   const deviceLab = box.querySelector("#inst-device-lab");
   const advancedEl = box.querySelector("#inst-advanced");
   if (!window.FM1Desktop && deviceLab) { deviceLab.hidden = true; }
-  const DL_STEPS = "In the recovery tool window: if the FM-1 is running, use DOWNLOAD MODE; with Felucca, SLOOP or Snoop37 running, hold OCT− and OCT+ for 5 s. If Windows offers to format a disk, press Cancel. Back up the whole flash before writing anything.";
+  const DL_STEPS = `In the recovery tool window: if the ${DEV_NAME} is running, use DOWNLOAD MODE; with Felucca, SLOOP or Snoop37 running, hold OCT− and OCT+ for 5 s. If Windows offers to format a disk, press Cancel. Back up the whole flash before writing anything.`;
   async function launchMFlasher(lead) {
     if (!window.FM1Desktop) return false;
     flog.add("recovery");
@@ -467,6 +475,115 @@ function build(side) {
   if (window.FM1Desktop && deviceLab) {
     deviceLab.onclick = async () => { if (busy) return; deviceLab.disabled = true; try { await launchMFlasher("Opening flash recovery tool… approve Windows if it asks."); } finally { deviceLab.disabled = false; } };
   }
+  // Native recovery flash: force download mode + full backup + write + verify, via the bundled
+  // engine. The never-again path: a firmware that won't answer the normal installer can still be
+  // replaced from the UI, one button, no physical key combo.
+  // Force ROM download mode over WebMIDI for the native recovery engine. The bundled engine finds
+  // the unit by MIDI PORT name ("FM-1"/"SMK-37"/"Felucca"), but custom firmware renames the port
+  // (e.g. "BlessedAudio"), so it reports "no FM-1 found on USB MIDI" and never sends its soft key.
+  // WebMIDI enumerates the real name, so we send M-Vave's 6-byte download-mode soft key ourselves,
+  // to every plausible output (non-Bluetooth, not known other gear). The SysEx carries M-Vave's
+  // manufacturer id, so unrelated gear ignores it. The unit then restarts into ROM download mode,
+  // which the engine finds as a raw USB device — no MIDI name match needed.
+  async function kickDownloadMode() {
+    const SOFT_KEY = [0xF0, 0x22, 0x24, 0x35, 0x7D, 0xF7];
+    let access;
+    try { access = await ensureAccess(); } catch { return false; }
+    const outs = [...access.outputs.values()].filter((o) =>
+      o.state !== "disconnected" && !isBluetoothMidiPort(o.name) && !isKnownOtherGear(o.name));
+    let sent = 0;
+    for (const o of outs) {
+      try { await o.open(); o.send(SOFT_KEY); sent++; } catch { /* try the next port */ }
+    }
+    return sent > 0;
+  }
+  const nativeRecov = box.querySelector("#inst-native-recovery");
+  if (nativeRecov && !(window.FM1Desktop && window.FM1Desktop.recoveryStart)) { const p = nativeRecov.closest("p"); if (p) p.hidden = true; }
+  if (nativeRecov && window.FM1Desktop && window.FM1Desktop.recoveryStart) {
+    nativeRecov.onclick = async () => {
+      if (busy) return;
+      const f = cat.firmwares.find((x) => x.id === sel.value);
+      if (!f || !f.package) { status("Pick a firmware from the list first."); return; }
+      const label = `${f.name} ${f.version || ""}`.trim();
+      const ok = await askConfirm(
+        `Recovery-flash “${label}” onto the ${DEV_NAME}. This forces ROM download mode, saves a full flash backup to your Documents, then writes and verifies. Use it when a firmware won't answer the normal installer. A write can still brick the unit.`,
+        "Recovery flash", null,
+        [`The ${DEV_NAME} is charged, on a USB data cable, no hub.`,
+         "A full backup is saved first, then the current firmware is overwritten.",
+         "I will not unplug or power it off until it finishes."]);
+      if (ok !== true) return;
+      busy = true; nativeRecov.disabled = true;
+      let recoveryDone = false;
+      try {
+        flog.add("recovery");
+        status(`Loading ${label}…`);
+        const pkg = await catalogBytes(sel.value);
+        // Kick the unit into ROM download mode ourselves (handles firmware that renamed its MIDI
+        // port) so the engine finds it as a raw USB device; harmless if it was already in download
+        // mode or ignores the key — the engine's own download-mode step still runs as a fallback.
+        status(`Switching the ${DEV_NAME} to download mode…`);
+        try {
+          const kicked = await kickDownloadMode();
+          // Wait for the unit to re-enumerate as the ROM download device (usbCheck mode "download")
+          // so the engine finds it at once; if it never appears, go on anyway and let the engine's
+          // own download-mode step report.
+          let inDownload = false;
+          if (window.FM1Desktop.usbCheck) {
+            for (let i = 0; i < 10 && !inDownload; i++) {
+              await new Promise((r) => setTimeout(r, 1000));
+              let u; try { u = await window.FM1Desktop.usbCheck(); } catch { u = null; }
+              inDownload = !!(u && Array.isArray(u.devices) && u.devices.some((d) => d.mode === "download"));
+            }
+          } else {
+            await new Promise((r) => setTimeout(r, 3000));
+          }
+          if (inDownload) status(`${DEV_NAME} in download mode — starting recovery…`);
+          else if (kicked) status("Download mode not confirmed — trying recovery anyway…");
+        } catch {}
+        status("Starting recovery — approve the Windows administrator prompt.");
+        await window.FM1Desktop.recoveryStart(pkg.bytes);
+        const labels = { starting: "Requesting administrator access…", download: `Switching the ${DEV_NAME} to download mode…`, backup: "Backing up the whole flash…", writing: "Writing and verifying — keep USB and power connected…" };
+        let last = "";
+        for (;;) {
+          await new Promise((r) => setTimeout(r, 1500));
+          let st; try { st = await window.FM1Desktop.recoveryStatus(); } catch { st = { state: "error", message: "lost contact with the recovery engine" }; }
+          if (st.state === "done") { status(`✓ Recovery wrote ${label}. Power-cycle the ${DEV_NAME}, then press Check to verify.`); recoveryDone = true; break; }
+          if (st.state === "error") { status(`✗ ${st.message || "Recovery failed. Your backup is preserved."}`); break; }
+          if (st.state === "idle") { status("Recovery did not start."); break; }
+          const m = labels[st.state] || st.message || st.state;
+          if (m !== last) { status(m); last = m; }
+        }
+      } catch (e) { status(`✗ ${(e && e.message) || e}`); }
+      finally { busy = false; nativeRecov.disabled = false; }
+      if (recoveryDone) {
+        // Auto-verify: wait for the user's power-cycle (the unit leaves download mode and a running
+        // FM-1 re-appears on USB), then run Check automatically instead of making them press it.
+        nativeRecov.disabled = true;   // keep disabled through the power-cycle wait (no stray re-run)
+        try {
+          status(`✓ Recovery wrote ${label}. Power-cycle the ${DEV_NAME} now — unplug/replug USB or toggle power…`);
+          let back = false;
+          if (window.FM1Desktop.usbCheck) {
+            for (let i = 0; i < 30 && !back; i++) {
+              await new Promise((r) => setTimeout(r, 2000));
+              let u; try { u = await window.FM1Desktop.usbCheck(); } catch { u = null; }
+              const devs = (u && Array.isArray(u.devices)) ? u.devices : [];
+              back = devs.length > 0 && !devs.some((d) => d.mode === "download" || d.mode === "update");
+            }
+          }
+          if (back) {
+            status("Power-cycle detected — checking the firmware…");
+            await refreshConn();
+            status((confirmedId || confirmedName)
+              ? `✓ Now running ${confirmedId || confirmedName}. Recovery complete.`
+              : `The ${DEV_NAME} is back. Press Check if the firmware identity isn't shown.`);
+          } else {
+            status(`✓ Recovery wrote ${label}. Power-cycle the ${DEV_NAME}, then press Check to verify.`);
+          }
+        } catch {}
+        finally { nativeRecov.disabled = false; }
+      }
+    };
+  }
   // the persisted install journal: where an install stopped, survives reloads and crashes
   const journal = new FlashJournal(localStorage);
   const flog = new FlashLog(localStorage);
@@ -478,10 +595,10 @@ function build(side) {
     const jp = JOURNAL_PHASE[phase];
     if (jp && journal.read()?.phase !== jp) { try { journal.advance(jp); } catch {} }
     if (phase !== lastStep && ["start", "stage", "loader", "write", "reboot"].includes(phase)) { lastStep = phase; flog.add(phase); }
-    if (phase === "stage") status(`Step 1 of 3: preparing the FM-1… (${n})`);
+    if (phase === "stage") status(`Step 1 of 3: preparing the ${DEV_NAME}… (${n})`);
     else if (phase === "write") status(`Step 2 of 3: writing the firmware… (${n}) — do not unplug or switch off`);
-    else if (phase === "loader") status("Step 2 of 3: waiting for the FM-1 to restart in update mode…");
-    else if (phase === "reboot") status("Step 3 of 3: written. Waiting for the FM-1 to restart…");
+    else if (phase === "loader") status(`Step 2 of 3: waiting for the ${DEV_NAME} to restart in update mode…`);
+    else if (phase === "reboot") status(`Step 3 of 3: written. Waiting for the ${DEV_NAME} to restart…`);
     else if (phase === "start") status(`Starting the install on ${n}…`);
   };
   const rollbackBtn = box.querySelector("#inst-rollback");
@@ -528,9 +645,12 @@ function build(side) {
   }
   const failure = (e) => {
     const x = explain(e);
+    // flash-core's HELP/explain() text is device-neutral source but written "FM-1"; on the
+    // SMK-37 page flip the device name while preserving the "FM-1 Emulator" app name.
+    const dn = SMK ? (t) => String(t).replace(/FM-1(?! Emulator)/g, DEV_NAME) : (t) => t;
     // Keep the visible line short; the next step lives on hover / title.
-    status(`✗ ${x.what}`);
-    statusEl.title = [x.next, x.code ? `[${x.code}]` : "", x.detail].filter(Boolean).join(" ");
+    status(`✗ ${dn(x.what)}`);
+    statusEl.title = [dn(x.next), x.code ? `[${x.code}]` : "", dn(x.detail)].filter(Boolean).join(" ");
     return x;
   };
 
@@ -630,7 +750,7 @@ function build(side) {
       if (mode === "rollback") {
         src = await journalBytes(pending.rollback);
       } else if (mode === "resume" && pending?.kind === "restart") {
-        status(`${pending.journal.name} was already written. Power-cycle the FM-1, then press Check.`);
+        status(`${pending.journal.name} was already written. Power-cycle the ${DEV_NAME}, then press Check.`);
         return;
       } else if (mode === "resume" && pending && (pending.kind === "resume" || pending.kind === "retry")) {
         // Always reload the package recorded in the journal — never a different list pick.
@@ -654,7 +774,7 @@ function build(side) {
       // Keep bytes before any write so Finish / Roll back survive a crash or reload.
       await rememberPackage(src, pkg);
 
-      status("Looking for the FM-1…");
+      status(`Looking for the ${DEV_NAME}…`);
       const access = await ensureAccess();   // shared with the Scan/connection system; coded errors
       try { window.FM1MidiRelease?.(); } catch {}
       const up = new Updater(access, (m) => status(m));
@@ -663,7 +783,7 @@ function build(side) {
       if (mode === "deploy" && seen.inUpdateMode) throw Object.assign(new Error(seen.id), { code: "inupdate" });
       // A "retry" (failed before the loader) can run while the unit is still on its old firmware.
       if (mode === "resume" && pending?.kind === "resume" && !seen.inUpdateMode) {
-        status(`The FM-1 is running ${seen.id}, not waiting in update mode.`);
+        status(`The ${DEV_NAME} is running ${seen.id}, not waiting in update mode.`);
         const clear = await askConfirm(
           `${seen.id} is running normally — nothing to finish. Clear the leftover install record?`,
           "Clear record",
@@ -672,7 +792,7 @@ function build(side) {
         if (clear === true) {
           journal.clear();
           await pruneVault();
-          status(`Cleared. The FM-1 is running ${seen.id}. Use Install only if you still want a different firmware.`);
+          status(`Cleared. The ${DEV_NAME} is running ${seen.id}. Use Install only if you still want a different firmware.`);
           showPending();
         } else {
           status("Kept the interrupted-install record. Reconnect in update mode to Finish or Roll back.");
@@ -680,7 +800,7 @@ function build(side) {
         return;
       }
       if (mode === "rollback" && !seen.inUpdateMode) {
-        status(`The FM-1 is running ${seen.id}, not waiting in update mode, so there is nothing to roll back. Use Install if you want a different firmware.`);
+        status(`The ${DEV_NAME} is running ${seen.id}, not waiting in update mode, so there is nothing to roll back. Use Install if you want a different firmware.`);
         return;
       }
       if ((mode === "deploy" || (mode === "resume" && pending?.kind === "retry")) && seen.model !== pkg.product.split("_")[0]) {
@@ -708,20 +828,23 @@ function build(side) {
         riskNote += " Prior package missing for rollback.";
       }
       const yesLabel = mode === "deploy" || pending?.kind === "retry" ? "Install" : mode === "resume" ? "Finish" : "Roll back";
+      // "retry" = failed before the loader wrote anything → a fresh install, not a loader resume.
+      const throughLoader = mode === "rollback" || (mode === "resume" && pending?.kind === "resume");
+      // A device already in update mode reports a generic loader identity with no board family, so the
+      // model guard above cannot run on this path — warn before writing so the wrong board can't be bricked.
+      const loaderWarn = throughLoader ? " Can’t verify the board model in update mode — keep only the target board connected." : "";
       // Short confirm. Fail-safes (journal / vault / package checks) stay.
       const answer = await askConfirm(
-        `${verb} ${src.name} → ${seen.id}? Leave USB connected until it restarts.${staleNote} ${riskNote}`,
+        `${verb} ${src.name} → ${seen.id}? Leave USB connected until it restarts.${staleNote} ${riskNote}${loaderWarn}`,
         yesLabel,
       );
       if (!answer) { flog.add("cancel"); status("Cancelled. Nothing was written."); return; }
 
-      // "retry" = failed before the loader wrote anything → a fresh install, not a loader resume.
-      const throughLoader = mode === "rollback" || (mode === "resume" && pending?.kind === "resume");
       flog.add("confirm", { product: pkg.product, mode: mode === "deploy" ? "install" : mode });
       journal.begin({ fwId: src.fwId, name: src.name, product: pkg.product, sha256: pkg.sha256, previous: seen.id, resume: throughLoader });
       started = true;
       if (!throughLoader) {
-        status(`Installing ${src.name} (${pkg.product}) — keep the FM-1 plugged in and switched on…`);
+        status(`Installing ${src.name} (${pkg.product}) — keep the ${DEV_NAME} plugged in and switched on…`);
         await up.install(pkg.image, pkg.product, onStep);
       } else {
         const id = await up.resume(pkg.image, pkg.product, onStep);
@@ -731,7 +854,7 @@ function build(side) {
       await rememberPackage(src, pkg);
       await pruneVault();
       flog.add("done", { product: pkg.product });
-      status(`✓ Installed ${src.name}. The FM-1 restarted and reports ${pkg.product}. Package kept on this computer for future Roll back.`);
+      status(`✓ Installed ${src.name}. The ${DEV_NAME} restarted and reports ${pkg.product}. Package kept on this computer for future Roll back.`);
       statusEl.title = "";
     } catch (e) {
       if (started) {
@@ -790,15 +913,15 @@ function build(side) {
   function triageVerdict(seen, usb) {
     const has = (m) => !!usb?.ok && usb.devices.some((d) => d.mode === m);
     const jieli = !!usb?.ok && usb.devices.length > 0;
-    if (seen?.found && seen.inUpdateMode) return "Found, waiting in update mode.\nAn install did not finish. Press Finish interrupted install with the same firmware, or Roll back. Do not switch the FM-1 off first.";
+    if (seen?.found && seen.inUpdateMode) return `Found, waiting in update mode.\nAn install did not finish. Press Finish interrupted install with the same firmware, or Roll back. Do not switch the ${DEV_NAME} off first.`;
     if (seen?.found) return `Found and answering: ${seen.id}.\nIts firmware starts and answers over USB, so a black screen here is most likely a firmware or display problem. Next: install a firmware you know works (for example the official one) with Install.`;
     if (seen?.code === "busy") return "Found, but another app is using its MIDI port.\nClose DAWs and MIDI tools, then check again.";
     if (has("download")) return "Detected in the chip's download mode (Windows shows a disk called “WL82 UBOOT1.00”).\nThis app cannot install in this mode. If Windows offers to format the disk, press Cancel. A separate tool can work with it: see Advanced recovery below.";
     if (has("update")) return "Detected as the update loader, but it did not answer over MIDI.\nClose other MIDI apps, replug the cable, and check again. Do not switch it off.";
-    if (jieli) return `A JieLi USB device is present (${usbSummary(usb)}) but did not answer as an FM-1.\nClose other MIDI apps, replug the cable and check again. If it stays like this, see Advanced recovery below.`;
-    if (usb && !usb.ok) return "Not found over USB-MIDI. The Windows USB check is not available here.\nIf Windows shows a disk called “WL82 UBOOT1.00”, the FM-1 is in download mode: see Advanced recovery below. Otherwise follow the steps below.";
-    if (!usb) return "Not found over USB-MIDI.\nIf the computer shows a disk called “WL82 UBOOT1.00”, the FM-1 is in download mode: see Advanced recovery below. Otherwise follow the steps below.";
-    return "Not detected: no FM-1 on USB-MIDI and no JieLi USB device.\nThis alone does not mean the FM-1 is broken. Follow the steps below, checking again after each one. If nothing ever appears, stop: installing again cannot reach it.";
+    if (jieli) return `A JieLi USB device is present (${usbSummary(usb)}) but did not answer as an ${DEV_NAME}.\nClose other MIDI apps, replug the cable and check again. If it stays like this, see Advanced recovery below.`;
+    if (usb && !usb.ok) return `Not found over USB-MIDI. The Windows USB check is not available here.\nIf Windows shows a disk called “WL82 UBOOT1.00”, the ${DEV_NAME} is in download mode: see Advanced recovery below. Otherwise follow the steps below.`;
+    if (!usb) return `Not found over USB-MIDI.\nIf the computer shows a disk called “WL82 UBOOT1.00”, the ${DEV_NAME} is in download mode: see Advanced recovery below. Otherwise follow the steps below.`;
+    return `Not detected: no ${DEV_NAME} on USB-MIDI and no JieLi USB device.\nThis alone does not mean the ${DEV_NAME} is broken. Follow the steps below, checking again after each one. If nothing ever appears, stop: installing again cannot reach it.`;
   }
   if (triageBtn) triageBtn.onclick = async () => {
     if (busy || scanning) { triageOut.textContent = "An install or check is running. Wait for it to finish."; return; }
@@ -811,7 +934,10 @@ function build(side) {
       lastSeen = seen;
       if (window.FM1Desktop?.usbCheck) { try { usb = await window.FM1Desktop.usbCheck(); } catch { usb = { ok: false, devices: [] }; } }
       lastUsb = usb;
-      triageOut.textContent = triageVerdict(seen, usb);
+      const _verdict = triageVerdict(seen, usb);
+      triageOut.textContent = _verdict;
+      // Won't answer the normal installer? Open Advanced recovery so the Recovery-flash button is right there.
+      if (advancedEl && /did not answer|download mode|Advanced recovery/i.test(_verdict)) advancedEl.open = true;
       if (advancedEl && usb?.ok && usb.devices.some((d) => d.mode === "download")) advancedEl.open = true;
       const quiet = !seen?.found && !(usb?.ok && usb.devices.length);
       box.querySelector("#inst-triage-steps").open = quiet;
@@ -834,10 +960,10 @@ function build(side) {
     if (p) {
       const j = p.journal;
       const age = p.stale ? ` This record is ${Math.max(1, Math.round(journalAgeMs(j) / 3600000))} h old.` : "";
-      if (p.badreqBlocked) status(`Finish is blocked for ${j.name} after ${BADREQ_LIMIT} bad-request failures. Use Roll back${p.rollback ? ` to ${p.rollback.name}` : ""} or Advanced recovery. Keep the FM-1 powered.${age}`);
+      if (p.badreqBlocked) status(`Finish is blocked for ${j.name} after ${BADREQ_LIMIT} bad-request failures. Use Roll back${p.rollback ? ` to ${p.rollback.name}` : ""} or Advanced recovery. Keep the ${DEV_NAME} powered.${age}`);
       else if (p.kind === "retry") status(`An install of ${j.name} stopped before the firmware was written. Press Finish interrupted install (or Install) to try again.${age}`);
-      else if (p.kind === "restart") status(`${j.name} was written but the FM-1 had not restarted yet. Switch it off and on, then press Check.${age}`);
-      else status(`An install of ${j.name} did not finish. Keep the FM-1 switched on, reconnect it, and press Finish interrupted install${p.rollback ? `, or roll back to ${p.rollback.name}` : ""}. If its screen is black and nothing is found, see Screen black or not found?${age}`);
+      else if (p.kind === "restart") status(`${j.name} was written but the ${DEV_NAME} had not restarted yet. Switch it off and on, then press Check.${age}`);
+      else status(`An install of ${j.name} did not finish. Keep the ${DEV_NAME} switched on, reconnect it, and press Finish interrupted install${p.rollback ? `, or roll back to ${p.rollback.name}` : ""}. If its screen is black and nothing is found, see Screen black or not found?${age}`);
     }
   }
 

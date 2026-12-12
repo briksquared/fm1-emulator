@@ -1,0 +1,102 @@
+{
+  "note": "SMK-37 (37-key M-VAVE keyboard) firmwares. Same JieLi chip and .fwsc format as the FM-1; the panel follows the package to the 37-key board. Community open-licensed builds only.",
+  "default": "stallion-fm1",
+  "firmwares": [
+    {
+      "id": "cozy-fm1-games",
+      "name": "Cozy fm1 games",
+      "version": "0.8.2",
+      "kind": "synth",
+      "author": "gaskb",
+      "license": "GNU General Public License v3.0",
+      "about": "Snake game firmware for M-VAVE FM-1 (built on Dinghy)",
+      "package": "../fw/cozy-fm1-games-0.8.2-smk37-elite.fwsc",
+      "repo": "https://github.com/gaskb/cozy-fm1-games",
+      "sourceId": null
+    },
+    {
+      "id": "fmel-1",
+      "name": "Fmel 1",
+      "version": "1.3",
+      "kind": "synth",
+      "author": "AntonioAltea",
+      "license": "GNU General Public License v3.0",
+      "about": "Personal Mellotron-style firmware for the M-VAVE FM-1: tape sounds colored with FX and lo-fi tape effects. Based on zvenson's dinghy repository.",
+      "package": "../fw/mel-1.3-smk37-elite.fwsc",
+      "repo": "https://github.com/AntonioAltea/fmel-1",
+      "sourceId": null
+    },
+    {
+      "id": "juicy",
+      "name": "Juicy",
+      "version": "0.1",
+      "kind": "synth",
+      "author": "DanielGilbert",
+      "license": "GNU General Public License v3.0",
+      "about": "A simple firmware for the M-VAVE FM1",
+      "package": "../fw/juicy-0.1-smk37-elite.fwsc",
+      "repo": "https://github.com/DanielGilbert/Juicy",
+      "sourceId": null
+    },
+    {
+      "id": "m-vance-2",
+      "name": "M vance",
+      "version": "3.2.0",
+      "kind": "synth",
+      "author": "bk40-home",
+      "license": "GNU General Public License v3.0",
+      "about": "Jt port for FM-1",
+      "package": "../fw/jt80x0-3.2.0-smk37-elite.fwsc",
+      "repo": "https://github.com/bk40-home/M-vance",
+      "sourceId": null
+    },
+    {
+      "id": "p-vox",
+      "name": "P Vox",
+      "version": "1.2",
+      "kind": "synth",
+      "author": "HanzVolt",
+      "license": "GNU General Public License v3.0",
+      "about": "P-Vox â€” Polivoks firmware for the M-VAVE FM-1 pocket synth by Hans Volt. Two generators, two-op-amp filter, Bass Support, sequencer, drum generator, effects on second core.",
+      "package": "../fw/Polivoks-SMK37-Elite-900-v1.2.fwsc",
+      "repo": "https://github.com/HanzVolt/P-Vox",
+      "sourceId": null
+    },
+    {
+      "id": "polly-smk37",
+      "name": "Polly smk37",
+      "version": "beta",
+      "kind": "synth",
+      "author": "SergioBlaster",
+      "license": "GNU General Public License v3.0",
+      "about": "Polly (fm1-polly) para o M-VAVE SMK-37 Pro",
+      "package": "../fw/polly-smk37.fwsc",
+      "repo": "https://github.com/SergioBlaster/polly-smk37",
+      "sourceId": null
+    },
+    {
+      "id": "smktron",
+      "name": "SMKTRON",
+      "version": "beta",
+      "kind": "synth",
+      "author": "4t59m4f784-creator",
+      "license": "GNU General Public License v3.0",
+      "about": "A lo-fi Mellotron for M-VAVE SMK-37 based on FMEL for FM1.",
+      "package": "../fw/ap8-pro.fwsc",
+      "repo": "https://github.com/4t59m4f784-creator/SMKTRON",
+      "sourceId": null
+    },
+    {
+      "id": "stallion-fm1",
+      "name": "Stallion fm1",
+      "version": "1.3",
+      "kind": "synth",
+      "author": "EberonLtd",
+      "license": "GNU General Public License v3.0",
+      "about": "Stallion: synthesizer firmware for the M-VAVE FM-1 and SMK-37 Pro, grown out of Clipper, SLOOP and Felucca. GPL-3.0.",
+      "package": "../fw/clipper-pro-1.3.fwsc",
+      "repo": "https://github.com/EberonLtd/stallion-fm1",
+      "sourceId": null
+    }
+  ]
+}

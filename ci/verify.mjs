@@ -60,6 +60,17 @@ for (const entry of entries) {
   files.add(file.toLowerCase());
 }
 
+// The SMK37 page ships its own catalog (site/emulator/smk37/firmwares.json);
+// its packages live in the same site/fw pool and are listed there, so they
+// count as listed packages for the set check below.
+const smk37 = json("site/emulator/smk37/firmwares.json");
+for (const entry of smk37.firmwares) {
+  const file = resolve(emulator, entry.package);
+  assert.ok(inside(site, file), `${entry.id}: SMK37 package remains inside site`);
+  assert.ok(existsSync(file), `${entry.id}: SMK37 package exists`);
+  files.add(file.toLowerCase());
+}
+
 const diskPackages = [];
 for (const directory of [resolve(site, "fw"), resolve(site, "archive")]) {
   const visit = folder => {

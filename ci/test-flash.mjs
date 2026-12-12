@@ -35,7 +35,7 @@ await test("valid package", async () => {
 
 await test("bundled package with its catalog checksum", async () => {
   const all = JSON.parse(readFileSync(resolve(emulator, "firmwares.json"), "utf8")).firmwares;
-  const entry = all.find((f) => /felucca-1\.8\.2/.test(f.package || "")) || all[0];
+  const entry = all.find((f) => /felucca-1\.8\.5/.test(f.package || "")) || all[0];
   const real = new Uint8Array(readFileSync(resolve(emulator, entry.package)));
   const ok = await validatePackage(real, { sha256: entry.sha256, product: entry.product });
   assert.equal(ok.product, entry.product || ok.product);
@@ -62,7 +62,7 @@ await test("package layout must match the FM-1 flash map", async () => {
   await bent({ bootEnd: 0x4100 }, "boot head past 0x4000");
   await bent({ noApp: true }, "no firmware area");
   await bent({ pastEnd: true }, "image past the end of the file");
-  for (const name of ["felucca-1.8.2-beta.fwsc", "hortator-1.0.1.fwsc"]) {
+  for (const name of ["felucca-1.8.5.fwsc", "hortator-1.0.1.fwsc"]) {
     const real = new Uint8Array(readFileSync(resolve(root, "site/fw", name)));
     const l = packageLayout(real);
     assert.equal(l.appStart, 0x4000, name);
@@ -419,7 +419,7 @@ await test("write safety flags report missing rollback target", () => {
 await test("journal begin refuses a write without a package hash", () => {
   const j = new FlashJournal(new Store());
   assert.throws(() => j.begin({ fwId: "a", name: "A", product: "FM-1_900" }), /sha256 required/);
-  assert.throws(() => j.begin({ fwId: "a", name: "A", product: "SMK-37_1", sha256: HASH_A }), /non-FM-1/);
+  assert.throws(() => j.begin({ fwId: "a", name: "A", product: "SMK-37_1", sha256: HASH_A }), /refusing unsupported product/);
 });
 
 console.log(`PASS: ${passed} flash tests (simulated FM-1: install, resume, rollback, every failure stage, journal).`);

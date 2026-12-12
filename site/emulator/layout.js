@@ -165,9 +165,10 @@ function mountPanel(p) {
   toggle.onclick = () => setPanel(p.id, !el.classList.contains("lay-boxoff"));
   bar.append(name, toggle); el.prepend(bar);
   panels.set(p.id, { p, el, toggle });
-  // Firmware radar always boots collapsed so the player stays one screen; expand with ▾.
-  // Other panels honour a saved collapse choice.
-  if (p.id === "radar") setPanel(p.id, true, { persist: false });
+  // The FM-1 boots the Firmware radar collapsed so the player stays one screen; the wider SMK-37
+  // page has room, so there it shows its content by default. Either way a saved collapse choice wins.
+  const smk = document.documentElement.dataset.device === "smk37";
+  if (p.id === "radar" && !smk) setPanel(p.id, true, { persist: false });
   else if (saved["panel:" + p.id]) setPanel(p.id, true, { persist: false });
   return true;
 }

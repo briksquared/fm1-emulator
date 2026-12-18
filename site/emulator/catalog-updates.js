@@ -124,6 +124,9 @@ export function mergeCatalog(bundled, remembered = [], device = pageDevice()) {
     const at = slot.get(entry.sourceId);
     if (at === undefined) { added.push(entry); continue; }
     const own = firmwares[at];
+    // Never let a radar-remembered entry override a bundled factory (stock) entry: recover-to-stock
+    // must always write the known, pinned factory image, not a remote package that reused its id.
+    if (own.stock) continue;
     firmwares[at] = { ...own, version: entry.version, released: entry.released || own.released, package: entry.package,
       sha256: entry.sha256, product: entry.product, license: entry.license || own.license, remote: true,
       radarUpdate: true, bundledVersion: own.version };

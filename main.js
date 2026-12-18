@@ -195,6 +195,9 @@ function windowBounds() {
 
 // Set by the renderer while a USB flash write is in flight; closing then can strand the device.
 let installActive = false;
+// App-wide "do not restart" lock: the renderer raises this for the whole duration of any firmware
+// write (OTA install, resume, rollback, recover-to-stock, or native download-mode recovery).
+let flashBusy = false;
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -219,6 +222,9 @@ function createWindow() {
   win.webContents.on("render-process-gone", (_event, details) => {
     desktopLog("renderer-gone", details);
     stopPowerBlock();
+    // The renderer (and its WebMIDI write) is gone; release the lock so a dead flash can't jam it.
+    // A native download-mode recovery runs in its own process and stays protected by before-quit.
+    flashBusy = false;
     if (details.reason !== "clean-exit") showRecovery("The desktop renderer closed unexpectedly. Reload the emulator to continue.");
   });
   win.webContents.on("did-fail-load", (_event, code, description, url, mainFrame) => {
@@ -231,8 +237,21 @@ function createWindow() {
     desktopLog("page-loaded", { url });
   });
   win.webContents.on("unresponsive", () => desktopLog("renderer-unresponsive", {}));
+  // Hard lock while a firmware is being written: block the window's close button outright.
+  // Quit is blocked in before-quit; reload keys and menu/programmatic reload are caught below.
   win.on("close", (event) => {
-    if (!installActive || win.isDestroyed()) return;
+    if (win.isDestroyed()) return;
+    if (flashBusy) {
+      event.preventDefault();
+      dialog.showMessageBox(win, {
+        type: "warning", buttons: ["Keep waiting"], defaultId: 0, noLink: true,
+        title: "Firmware write in progress",
+        message: "A firmware is being written to the device.",
+        detail: "Closing now can brick it. Wait until the install finishes, then close.",
+      }).catch(() => {});
+      return;
+    }
+    if (!installActive) return;
     const choice = dialog.showMessageBoxSync(win, {
       type: "warning",
       buttons: ["Keep the window open", "Close anyway"],
@@ -245,6 +264,16 @@ function createWindow() {
     if (choice === 0) { event.preventDefault(); return; }
     installActive = false;
   });
+  // Swallow reload keys (Ctrl/Cmd+R, F5) and cancel programmatic unload while a flash is busy.
+  win.webContents.on("before-input-event", (e, input) => {
+    if (!flashBusy || input.type !== "keyDown") return;
+    const k = (input.key || "").toLowerCase();
+    if ((k === "r" && (input.control || input.meta)) || k === "f5") e.preventDefault();
+  });
+  // Electron semantics are inverted here: calling preventDefault() on will-prevent-unload OVERRIDES
+  // the page's beforeunload and ALLOWS the unload. So block an unload during a write by doing nothing
+  // (the renderer's beforeunload cancel stands); only when NOT busy do we clear it through.
+  win.webContents.on("will-prevent-unload", (e) => { if (!flashBusy) e.preventDefault(); });
   win.webContents.on("will-navigate", (event, url) => {
     try {
       const target = new URL(url);
@@ -512,6 +541,87 @@ if (!app.requestSingleInstanceLock()) {
   });
   ipcMain.handle("fm1:usb-check", async () => usbCheck());
   ipcMain.handle("fm1:usb-repair", async (_ev, opts) => repairFm1Usb(opts));
+  // Native download-mode recovery (Windows): writes the bundled stock/known-good package to a unit
+  // stuck in ROM mode, through the allow-listed M-Flasher engine. Renderer never supplies a path.
+  const recovery = require("./usb-recovery").createUsbRecovery({
+    root: ROOT, userData: app.getPath("userData"), documents: app.getPath("documents"),
+    executable: mFlasherPath(),
+    worker: app.isPackaged ? path.join(process.resourcesPath, "usb-recovery.ps1") : path.join(__dirname, "usb-recovery.ps1"),
+  });
+  const trustedRecovery = (event) => {
+    if (!/^fm1:\/\/app(?:\/|$)/.test(event.senderFrame?.url || "")) throw new Error("Untrusted recovery request.");
+  };
+  ipcMain.handle("fm1:recovery-start", async (event, payload) => {
+    trustedRecovery(event);
+    try {
+      const result = await recovery.start(payload);
+      const blocker = powerSaveBlocker.start("prevent-app-suspension");
+      const timer = setInterval(() => {
+        if (["done", "error"].includes(recovery.status().state)) {
+          powerSaveBlocker.stop(blocker); clearInterval(timer);
+        }
+      }, 1000);
+      return result;
+    }
+    catch (e) { return { state: "error", message: e.message }; }
+  });
+  ipcMain.handle("fm1:recovery-status", async (event) => { trustedRecovery(event); return recovery.status(); });
+  // Download a community firmware package from GitHub for the SMK-37 radar. The renderer cannot do
+  // this itself (release-asset hosts send no CORS headers for the fm1:// origin). Locked to GitHub.
+  const FW_FETCH_HOSTS = new Set(["github.com", "objects.githubusercontent.com", "raw.githubusercontent.com", "codeload.github.com", "api.github.com"]);
+  const FW_FETCH_MAX = 8 * 1024 * 1024;
+  // Accept any GitHub-owned content subdomain too: release assets now redirect to
+  // release-assets.githubusercontent.com (and GitHub may add others). Subdomains of
+  // githubusercontent.com are GitHub-controlled, and every download is still SHA-256-pinned
+  // by validatePackage before it is ever flashed, so this widens nothing dangerous.
+  const allowedFetchHost = (x) => x.protocol === "https:" && (FW_FETCH_HOSTS.has(x.hostname) || x.hostname === "githubusercontent.com" || x.hostname.endsWith(".githubusercontent.com"));
+  ipcMain.handle("fm1:fetch-firmware", async (event, url) => {
+    trustedRecovery(event);
+    let u;
+    try { u = new URL(String(url)); } catch { return { ok: false, error: "that is not a valid URL" }; }
+    if (!allowedFetchHost(u)) return { ok: false, error: `only GitHub downloads are allowed (got ${u.hostname || "no host"})` };
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 30000);
+    try {
+      // Follow redirects by hand so every hop stays on an allow-listed GitHub host — an open redirect
+      // must not steer this into SSRF. GitHub release assets legitimately redirect github.com ->
+      // objects.githubusercontent.com, both allow-listed.
+      let current = u, r = null;
+      for (let hop = 0; hop < 5; hop++) {
+        r = await fetch(current.href, { redirect: "manual", signal: ctl.signal, headers: { "User-Agent": "FM1-Emulator", "Accept": "application/octet-stream" } });
+        if (r.status >= 300 && r.status < 400 && r.headers.get("location")) {
+          let next;
+          try { next = new URL(r.headers.get("location"), current); } catch { return { ok: false, error: "the download redirected to an invalid URL" }; }
+          if (!allowedFetchHost(next)) return { ok: false, error: `the download redirected off GitHub (to ${next.hostname || "no host"})` };
+          current = next; continue;
+        }
+        break;
+      }
+      if (!r || !r.ok) return { ok: false, error: `the download returned HTTP ${r ? r.status : "(no response)"}` };
+      const declared = Number(r.headers.get("content-length") || 0);
+      if (declared && declared > FW_FETCH_MAX) return { ok: false, error: "that file is too large to be a firmware package" };
+      // Stream with a running cap so a missing or lying content-length cannot exhaust main-process memory.
+      const chunks = []; let total = 0;
+      for await (const chunk of r.body) {
+        total += chunk.length;
+        if (total > FW_FETCH_MAX) { ctl.abort(); return { ok: false, error: "that file is too large to be a firmware package" }; }
+        chunks.push(chunk);
+      }
+      const buf = Buffer.concat(chunks);
+      return { ok: true, base64: buf.toString("base64"), bytes: buf.length };
+    } catch (e) {
+      if (ctl.signal.aborted) return { ok: false, error: "the download timed out or was too large" };
+      return { ok: false, error: String((e && e.message) || e) };
+    } finally { clearTimeout(timer); }
+  });
+  // The renderer raises this for the whole duration of any firmware write. App-wide restart lock.
+  // Sender-checked like the recovery IPC: only the app's own trusted frame may set or clear the lock.
+  ipcMain.on("fm1:flash-busy", (event, on) => { try { trustedRecovery(event); } catch { return; } flashBusy = !!on; });
+  app.on("before-quit", (event) => {
+    const state = recovery.status().state;
+    // Block quit during a native download-mode recovery AND during an OTA/MIDI write (flashBusy).
+    if (flashBusy || !["idle", "done", "error"].includes(state)) event.preventDefault();
+  });
   ipcMain.handle("fm1:check-updates", async () => {
     await updates.checkForUpdates({ interactive: true, log: desktopLog });
     return { ok: true };

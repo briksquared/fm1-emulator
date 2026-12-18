@@ -3,6 +3,23 @@
   "default": "stallion-fm1",
   "firmwares": [
     {
+      "id": "stock-smk37-elite-016",
+      "name": "Stock firmware (SMK-37 Elite)",
+      "version": "016",
+      "kind": "stock",
+      "author": "M-VAVE / Cute Studio",
+      "license": "Proprietary (M-VAVE factory firmware)",
+      "about": "Official factory firmware for the M-VAVE SMK-37. Bundled for recovery: flash this to return an Elite or Pro to stock after a bad or interrupted install (Pro ≡ Elite board; this image recovers both).",
+      "package": "../fw/stock-smk37-elite-016.fwsc",
+      "sha256": "b2ee38abfef3ae922e4eecdb8a551e14345300ae6f270265feacd33b6ef99cb6",
+      "product": "SMK-37 Elite_016",
+      "repo": null,
+      "sourceId": null,
+      "build": "Elite",
+      "recovery": true,
+      "stock": true
+    },
+    {
       "id": "cozy-fm1-games",
       "name": "Cozy fm1 games",
       "version": "0.8.2",

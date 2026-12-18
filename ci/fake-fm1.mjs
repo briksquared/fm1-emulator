@@ -6,6 +6,23 @@ const HS_QUERY = [0xf0, 0x00, 0x32, 0x45, 0x00, 0x00, 0x00, 0x40, 0x7f, 0xf7];
 const UPGRADE = [0xf0, 0x22, 0x24, 0x35, 0x7f, 0xf7];
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+// Real Web MIDI inputs are EventTargets; fm1ota listens via addEventListener("midimessage"),
+// not onmidimessage (the emulator rebinds that one). Give the mock ports the same dual delivery.
+function evtInput(port) {
+  const listeners = [];
+  port._mm = listeners;
+  port.addEventListener = (type, fn) => { if (type === "midimessage" && fn && !listeners.includes(fn)) listeners.push(fn); };
+  port.removeEventListener = (type, fn) => { const i = listeners.indexOf(fn); if (type === "midimessage" && i >= 0) listeners.splice(i, 1); };
+  return port;
+}
+// Deliver one event to onmidimessage and every added listener the way a real EventTarget does:
+// iterate a snapshot (a listener may add/remove during dispatch) and isolate a throwing handler so
+// it does not stop delivery to the others.
+function dispatchMidi(input, evt) {
+  const handlers = typeof input.onmidimessage === "function" ? [input.onmidimessage, ...input._mm] : [...(input._mm || [])];
+  for (const fn of handlers) { try { fn(evt); } catch { /* one bad listener must not block the rest */ } }
+}
+
 // a minimal .fwsc laid out like a real one: 20 header blocks whose marker bytes spell the
 // product, a UFW header (masked, with its checksum) listing one flash image, and in that image a
 // directory with the boot head, the config and the firmware area at 0x4000. `layout` bends one
@@ -75,7 +92,7 @@ export class Unit {
     if (startInLoader) this.attach("loader"); else this.attach("app");
   }
   attachOther(name) {
-    const input = { name, state: "connected", open: async () => {}, close: async () => {}, onmidimessage: null };
+    const input = evtInput({ name, state: "connected", open: async () => {}, close: async () => {}, onmidimessage: null });
     const output = { name, state: "connected", open: async () => {}, close: async () => {}, send: () => {} };
     this.access.inputs.set(name, input);
     this.access.outputs.set(name, output);
@@ -85,7 +102,7 @@ export class Unit {
     const name = mode === "loader" ? "OTA Loader" : "FM-1";
     const unit = this;
     const port = { name, state: "connected", async open() { if (unit.fault.hangOpen) return new Promise(() => {}); }, async close() {} };
-    this.input = { ...port, onmidimessage: null };
+    this.input = evtInput({ ...port, onmidimessage: null });
     this.output = { ...port, send: (bytes) => this.receive(bytes) };
     this.access.inputs.set(name, this.input);
     this.access.outputs.set(name, this.output);
@@ -98,7 +115,10 @@ export class Unit {
   }
   emit(bytes) {
     const input = this.input;
-    setTimeout(() => { if (input.state === "connected") input.onmidimessage?.({ data: Uint8Array.from(bytes) }); }, 0);
+    setTimeout(() => {
+      if (input.state !== "connected") return;
+      dispatchMidi(input, { data: Uint8Array.from(bytes) });
+    }, 0);
   }
   idText() { return this.mode === "loader" ? "OTA-FM1_1" : this.identity; }
   identityPacket(text) {

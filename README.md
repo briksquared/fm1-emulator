@@ -132,7 +132,9 @@ and a passing emulator boot audit, are bundled. Packages use GPL, MPL, or anothe
 open license and are redistributed unchanged with credit — see [THIRD-PARTY.md](THIRD-PARTY.md) and
 the exact hashes in [FIRMWARE-SOURCES.json](FIRMWARE-SOURCES.json). Packages with missing or
 unverifiable licensing, restricted media, a wrong-device identity, or a failed boot check stay out.
-The M-VAVE stock firmware is not bundled; load your own `.fwsc` to run it.
+Two M-VAVE factory stock images — FM-1 and SMK-37 Elite — are also bundled so the app can restore a
+device to stock (Recover to stock); they are redistributed unchanged for device recovery. You can
+load any other `.fwsc` yourself to run it.
 
 ## Build from source
 

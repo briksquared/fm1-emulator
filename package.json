@@ -1,6 +1,6 @@
 {
   "name": "fm1-emulator",
-  "version": "1.1.6",
+  "version": "1.1.7",
   "description": "An offline desktop emulator for the M-VAVE FM-1 \u2014 run FM-1 firmware with no hardware.",
   "author": "briksquared",
   "license": "MIT",
@@ -41,6 +41,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "usb-recovery.js",
       "updater.js",
       "package.json",
       "icon.png",
@@ -82,6 +83,10 @@
         {
           "from": "tools/repair-fm1-usb.ps1",
           "to": "repair-fm1-usb.ps1"
+        },
+        {
+          "from": "usb-recovery.ps1",
+          "to": "usb-recovery.ps1"
         }
       ]
     },

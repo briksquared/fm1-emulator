@@ -1,10 +1,11 @@
 // "Install firmware": install a firmware on the real FM-1 over USB-MIDI (desktop app, Chrome or
 // Edge), using the community OTA module (foma/Felucca lineage, GPL-3.0), with recovery help for
 // an install that stops and for a unit whose screen stays black. Injects a box into the side bar.
-import { Updater, isCandidatePort, isKnownOtherGear, isBluetoothMidiPort } from "./fm1ota.js?v=14";
-import { FlashJournal, FlashLog, deviceJournal, explain, pendingRecovery, troubleshootingText, validatePackage, journalAgeMs, writeSafetyFlags, BADREQ_LIMIT } from "./flash-core.js?v=8";
+import { Updater, isCandidatePort, isKnownOtherGear, isBluetoothMidiPort, familyOf } from "./fm1ota.js?v=17";
+import { FlashJournal, deviceJournal, FlashLog, explain, pendingRecovery, troubleshootingText, validatePackage, journalAgeMs, writeSafetyFlags, BADREQ_LIMIT } from "./flash-core.js?v=8";
 import { createPackageVault } from "./flash-vault.js?v=2";
 import { loadWindowsUsbPolicy, blockedOnWindows, blockReason } from "./windows-usb-policy.js?v=1";
+import { mergeCatalog } from "./catalog-updates.js?v=7";
 
 const params = new URLSearchParams(location.search);
 // Which device's page this install panel is on: the FM-1 (index.html) or the SMK-37
@@ -18,6 +19,18 @@ try {
   const rev = await (globalThis.FM1CatalogRevision ? globalThis.FM1CatalogRevision() : Promise.resolve("0"));
   cat = await (await fetch(`${CATALOG_PREFIX}firmwares.json?v=${rev}`)).json();
 } catch (e) { console.warn("firmware catalog not loaded:", e); }
+// Fold in the radar's remembered finds so the flash/install menus match the emulator's firmware
+// list — imported GitHub firmwares are flashable (catalogBytes downloads them via the bridge), and
+// without this they only showed in the player's list, not here. main.js runs first and dedupes the
+// stored list, so this reads the already-collapsed set. The flashbar in deck.js mirrors #inst-fw.
+try {
+  // Match the keys main.js actually writes: the per-device radar key first, then the shared and
+  // legacy keys it migrates from. (The old device-prefixed names here matched nothing main.js
+  // stored, so current radar finds never reached the flash list.)
+  const radarKey = `fm1.firmware-radar.${SMK ? "smk37" : "fm1"}.v1`;
+  const raw = JSON.parse(localStorage.getItem(radarKey) || localStorage.getItem("fm1.firmware-radar.v1") || localStorage.getItem("fm1.open-source-catalog.v1") || "[]");
+  if (Array.isArray(raw) && raw.length) cat = mergeCatalog(cat, raw);
+} catch { /* no remembered finds, or private mode */ }
 await loadWindowsUsbPolicy();
 
 // prefer the right column (saves / MIDI), falling back to any sidebar on older single-column layouts
@@ -87,21 +100,10 @@ function build(side) {
     .fi-links{display:flex;justify-content:space-between;gap:9px;margin-top:6px;font:10px 'Space Mono',monospace;color:var(--faint)}
     .fi-links a{color:var(--amber-ink, var(--amber))!important}
     .fi-recovery{border-top:1px solid var(--line);background:rgba(0,0,0,.14)}
-    .install-box{overflow:visible}
-    .side.bar .fi-recovery[open]{position:fixed;left:50%;top:6%;transform:translateX(-50%);width:min(1100px,96vw);max-width:96vw;max-height:88vh;overflow:auto;z-index:96;box-shadow:0 24px 60px rgba(0,0,0,.6)}
-    .fi-recovery[open]{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.5);padding:4px 14px 12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 20px}
-    .fi-recovery[open]>summary{grid-column:1/-1}
-    .fi-recovery[open]>.fi-recov-grid{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}
-    .fi-recovery[open]>ol{grid-column:1/-1;columns:2;column-gap:28px;padding-bottom:6px}
-    .fi-recovery[open]>.fi-triage{grid-column:1}
-    .fi-recovery[open]>.fi-adv{grid-column:2}
-    .fi-recovery[open]>.fi-adv[open]{grid-column:1/-1}
-    .fi-recovery .fi-adv-body{columns:2;column-gap:26px}
-    @media (max-width:760px){.fi-recovery[open]{grid-template-columns:minmax(0,1fr)}.fi-recovery[open]>ol,.fi-recovery .fi-adv-body{columns:1}.fi-recovery[open]>.fi-recov-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fi-recovery[open]>.fi-triage,.fi-recovery[open]>.fi-adv{grid-column:1/-1}}
-    .install-box:not(.fi-ready) #inst-flash{background:var(--well);color:var(--dim);border:1px solid var(--line)}
     .fi-recovery summary{padding:7px 12px;cursor:pointer;color:var(--ink);font:600 10.5px 'Space Grotesk',sans-serif;letter-spacing:.03em}
     .fi-recovery ol{margin:0;padding:0 18px 13px 29px;color:var(--dim);font-size:10.5px;line-height:1.5}
     .fi-recovery b{color:var(--ink)}
+    .fi-recov-title{margin:0;padding:10px 14px 0;color:var(--ink);font:600 11px 'Space Grotesk',sans-serif}
     .fi-recov-grid{display:grid;grid-template-columns:1fr;gap:6px;padding:10px 14px 4px}
     .fi-recov-grid button{text-align:center}
     .fi-before{margin:7px 0 0!important;color:var(--dim)!important;font:10.5px/1.4 'Space Grotesk',sans-serif!important}
@@ -140,54 +142,41 @@ function build(side) {
     <input type="file" id="inst-file" accept=".fwsc" hidden>
     <button type="button" id="inst-flash" class="primary fi-main">Install selected firmware</button>
     <p class="fi-before">USB <b>data</b> cable. Leave it on until it restarts.</p>
-    <div class="fi-subrow"><button type="button" id="inst-resume">Finish interrupted install</button><button type="button" id="inst-rollback-top" hidden>Roll back</button></div>
+    <div class="fi-subrow"><button type="button" id="inst-resume">Finish interrupted install</button><button type="button" id="inst-recover-stock" hidden style="color:#bdf5c8!important;border-color:#2f6b3d!important">Recover to stock</button><button type="button" id="inst-rollback-top" hidden>Roll back</button></div>
     <div class="fi-progress" id="inst-prog" aria-hidden="true"><div class="fi-progress-track"></div></div>
+    <button type="button" id="inst-stop" hidden aria-label="Stop the install now" title="Stop now — the ${DEV_NAME} stays safe in update mode and the install can be resumed" style="margin:4px auto;display:block;background:#4a1a1a;border:1px solid #a04040;color:#ffc8c8;border-radius:6px;font:10px 'Space Grotesk',sans-serif;letter-spacing:.04em;padding:5px 16px;cursor:pointer">■ Stop</button>
     <p id="inst-status" class="fi-readout" role="status" aria-live="polite">Pick a firmware, connect the ${DEV_NAME}, then press Install.</p>
     <div class="fi-file"><button type="button" id="inst-upload-link" title="Install a .fwsc firmware file from this computer instead of one from the list">Choose .fwsc…</button><span class="fi-fname" id="inst-file-name">or pick one from the list</span></div></div>
-    <details id="inst-recovery" class="fi-recovery">
-      <summary>Recovery and help</summary>
+    <div id="inst-recovery" class="fi-recovery">
+      <h3 class="fi-recov-title">Recovery and help</h3>
       <div class="fi-recov-grid">
         <button type="button" id="inst-rescan">Check connection again</button>
         <button type="button" id="inst-resume2">Finish interrupted install</button>
         <button type="button" id="inst-rollback" hidden>Roll back to previous firmware</button>
+        <button type="button" id="inst-native-recovery">Recovery flash (download mode)</button>
+        <button type="button" id="inst-triage-check">Check what is connected</button>
         <button type="button" id="inst-copy">Copy troubleshooting info</button>
       </div>
       <ol>
-        <li><b>No flash backup is made.</b> This app cannot read the ${DEV_NAME}. Before any first install, open <b>Advanced recovery</b> and back up the whole flash if you may want today’s firmware or on-device songs.</li>
+        <li><b>No flash backup is made.</b> This app cannot read the ${DEV_NAME}. <span class="fi-dlrecovery">Before any first install, use <b>Recovery flash (download mode)</b>, which backs up the whole flash to your Documents first, if you may want today’s firmware or on-device songs.</span></li>
         <li><b>You flash at your own risk.</b> A write can brick the unit. The author of this app is not responsible for a bricked or damaged ${DEV_NAME} or lost songs.</li>
         <li><b>Install stopped?</b> Do not switch the ${DEV_NAME} off. Reconnect and press <b>Check connection again</b>. If it shows update mode, press <b>Finish interrupted install</b>. The exact package bytes are kept on this computer for Finish / Roll back after a reload.</li>
-        <li><b>Roll back</b> rewrites the last firmware this app successfully installed on this computer — not a dump of the chip. If that package is missing, restore from a full flash backup (Advanced recovery).</li>
+        <li><b>Roll back</b> rewrites the last firmware this app successfully installed on this computer — not a dump of the chip. <span class="fi-dlrecovery">If that package is missing, use <b>Recovery flash (download mode)</b> to write the bundled stock firmware.</span></li>
         <li>Use a direct USB data cable (not charge-only, no hub). Only ${DEV_NAME} packages are accepted; other models are refused before any write.</li>
       </ol>
       <div class="fi-triage" id="inst-triage">
         <h3>Screen black or not found?</h3>
-        <p>A black screen has more than one cause. First find out what the computer can see. This check only looks; it sends nothing to the ${DEV_NAME}.</p>
-        <button type="button" id="inst-triage-check">Check what is connected</button>
         <p class="fi-verdict" id="inst-triage-result" role="status" aria-live="polite"></p>
         <details id="inst-triage-steps"><summary>If nothing is found: steps, in order</summary>
           <ol>
             <li>Use a cable known to carry data, plugged straight into the computer. Charge the ${DEV_NAME}.</li>
             <li>Leave it switched on for two minutes, then check again. Felucca-family firmware restarts itself into the chip's download mode after repeated failed starts.</li>
             <li>Felucca-family firmware: switch off, hold <b>OCT−</b> and <b>OCT+</b> while switching on, keep holding about 10 seconds, then check again. The screen may stay black.</li>
-            <li>Still nothing? Stop here, and do not keep switching it off and on. "Not detected" does not prove the boot area is damaged: a cable, port, battery, Windows driver or a firmware-specific start state can look the same. Installing again cannot reach a unit the computer does not see. What other owners have done next is in <b>Advanced recovery</b> below.</li>
+            <li>Still nothing? Stop here, and do not keep switching it off and on. "Not detected" does not prove the boot area is damaged: a cable, port, battery, Windows driver or a firmware-specific start state can look the same. Installing again cannot reach a unit the computer does not see. <span class="fi-dlrecovery">What other owners have done next is the <b>Recovery flash</b> and <b>Open flash recovery tool</b> buttons above.</span></li>
           </ol>
         </details>
       </div>
-      <details id="inst-advanced" class="fi-adv">
-        <summary>Advanced recovery (external tools, optional)</summary>
-        <div class="fi-adv-body">
-          <p><b>What this app can do:</b> check the connection, install a checked ${DEV_NAME} package over USB-MIDI, and finish an install that stopped while the ${DEV_NAME} waits in update mode.</p>
-          <p><b>What it cannot do:</b> read or back up the ${DEV_NAME}'s flash, or reach the chip's download mode. In download mode Windows shows a USB disk called “WL82 UBOOT1.00”; that is not a MIDI device, so this app (and any browser MIDI page) cannot use it.</p>
-          <p><b>Two flash chips:</b> early units report JEDEC id <code>0x856014</code> (Puya); 2026 units with the logo on the front report <code>0xB36014</code> (UC25HQ80). Same 1&nbsp;MiB size. Older firmware that only knows the Puya id can look “broken” on a UC25 unit (saves vanish after power-off, updates stall) — install a UC25-aware package (e.g. AURORA 0.9.1+) via download mode after a full backup. External recovery tools here accept both ids.</p>
-          <p><b>Windows USB driver stuck after a reflash?</b> If the computer sees the ${DEV_NAME} on USB but <b>Check</b> finds no MIDI (often error 10 on USB audio after MASIF or a stale cache), press <b>Fix USB</b> next to Check once (Administrator). Then install <b>Mutable Dreams</b> or Felucca from the list — MASIF is not offered here on Windows because its USB stack does not enumerate MIDI. If the ${DEV_NAME} screen shows <b>USB RESCUE</b>, connect USB, open this installer, and keep audio off in recovery while the update runs.</p>
-          <p><b>Download mode or a full backup:</b> the desktop app can open a bundled <b>flash recovery tool</b> in its own window (Windows). This app does not control that window. Back up the whole flash first; if Windows offers to format a disk, press Cancel.</p>
-          <p><button type="button" id="inst-native-recovery">Recovery flash the selected firmware</button></p>
-          <p class="dim" style="font-size:10px;margin:-4px 0 8px">Forces the ${DEV_NAME} into download mode, backs up the whole flash to your Documents, then writes and verifies — for when a firmware won't answer the normal installer. Needs administrator.</p>
-          <p><button type="button" id="inst-device-lab">Open flash recovery tool</button></p>
-          <p><b>No USB device at all, after the steps above:</b> some owners use a small RP2040 board wired to the ${DEV_NAME}’s USB data lines to force the chip’s download mode. That path is unofficial, needs wiring, and is at your own risk; it does not repair a damaged boot area.</p>
-        </div>
-      </details>
-    </details>`;
+    </div>`;
   side.appendChild(box);
   for (const b of box.querySelectorAll(".fi-subrow button,.fi-recov-grid button")) if (!b.title) b.title = b.textContent.trim();
 
@@ -233,9 +222,42 @@ function build(side) {
   const prog = box.querySelector("#inst-prog");
   const flashBtn = box.querySelector("#inst-flash");
   const resumeBtn = box.querySelector("#inst-resume");
+  const stopBtn = box.querySelector("#inst-stop");
+  const recoverStockBtn = box.querySelector("#inst-recover-stock");
   const file = box.querySelector("#inst-file");
   let uploaded = null; // {bytes, name}
   let busy = false;
+  // Tell the desktop app to lock itself (no quit/close/reload) for the whole duration of a write.
+  // Lock the whole app against restart while a write is in flight: tell the main process (it blocks
+  // close/quit and swallows reload keys), AND arm a beforeunload handler so a programmatic reload or
+  // nav fires will-prevent-unload, which main then blocks. Without the handler that event never fires.
+  const lockApp = (on) => {
+    try { window.FM1Desktop?.flashBusy?.(on); } catch {}
+    try { window.onbeforeunload = on ? ((e) => { e.preventDefault(); return (e.returnValue = "A firmware write is in progress — do not close or reload."); }) : null; } catch {}
+  };
+  // The updater driving the live flash, so Stop can abort its serve loop. Null when idle.
+  let activeUpdater = null;
+  // "Recover to stock" writes a bundled factory package chosen by the detected board. recoverTarget
+  // holds the chosen catalog id for the doFlash("recover") run. Enabled only when stock is bundled.
+  let recoverTarget = null;
+  const hasStock = cat.firmwares.some((f) => f.stock);
+  if (recoverStockBtn && hasStock) {
+    recoverStockBtn.hidden = false;
+    recoverStockBtn.title = "Write the official factory firmware for the connected board — the safe way out of a bad or interrupted install. Works even when it is stuck in update mode.";
+  }
+  // Pick the bundled stock package id for a detected identity. Elite/Pro come from the model word;
+  // familyOf() alone collapses both to "SMK-37", so match the sub-model here. null = no bundled stock.
+  const stockRecoveryId = (model) => {
+    const m = String(model || "");
+    let id = null;
+    if (!SMK && /^(?:ota-)?FM-1/i.test(m)) id = "stock-fm1-016"; // FM-1: one official V16 for both flash chips
+    // Pro ≡ Elite board (same chip/flash); the Elite factory image is the verified recovery for both
+    // (a bricked Pro recovers by writing Elite stock). There is no separate, trustworthy Pro image, so
+    // Elite, Pro, and an unknown SMK-37 sub-model all recover with the one Elite stock package.
+    else if (/\b(?:Elite|Pro)\b/i.test(m)) id = "stock-smk37-elite-016";
+    else if (/^(?:ota-)?SMK-37\b/i.test(m)) id = "stock-smk37-elite-016";
+    return id && cat.firmwares.find((f) => f.id === id) ? id : null;
+  };
 
   const status = (m) => { statusEl.textContent = m; box.dataset.state = m.startsWith("✓") ? "ok" : (m.startsWith("✗") ? "error" : ""); };
 
@@ -299,7 +321,6 @@ function build(side) {
   // label: one word or two; detail: a short line (full text in its tooltip); more: the longer
   // explanation, shown under the indicator with the ? button
   const setConn = (label, detail, state, more) => {
-    box.classList.toggle("fi-ready", state === "ok");
     stateEl.textContent = label;
     connEl.textContent = detail || "";
     connEl.title = more ? `${detail}. ${more}` : (detail || "");
@@ -481,7 +502,7 @@ function build(side) {
     try {
       const result = await window.FM1Desktop.openFlasher();
       if (result.ok) { status(`Flash recovery tool is open. ${DL_STEPS}`); return true; }
-      if (result.download) { status("Flash recovery tool isn’t available. Reinstall the desktop app, or use Advanced recovery notes."); return false; }
+      if (result.download) { status("Flash recovery tool isn’t available. Reinstall the desktop app, or use the recovery buttons below."); return false; }
       status(`✗ ${result.message}`); return false;
     } catch (error) { status(`✗ Could not open flash recovery tool: ${error.message || error}`); return false; }
   }
@@ -511,8 +532,15 @@ function build(side) {
     return sent > 0;
   }
   const nativeRecov = box.querySelector("#inst-native-recovery");
-  if (nativeRecov && !(window.FM1Desktop && window.FM1Desktop.recoveryStart)) { const p = nativeRecov.closest("p"); if (p) p.hidden = true; }
-  if (nativeRecov && window.FM1Desktop && window.FM1Desktop.recoveryStart) {
+  // Native download-mode recovery spawns a Windows-only engine. Off Windows, hide it — otherwise the
+  // renderer would kick the unit into ROM download mode and only then have main refuse, stranding it.
+  const nativeRecoveryOk = !!(window.FM1Desktop && window.FM1Desktop.recoveryStart
+    && (!window.FM1Desktop.platform || window.FM1Desktop.platform === "win32"));
+  if (nativeRecov && !nativeRecoveryOk) nativeRecov.hidden = true;
+  // When download-mode recovery isn't available (not the Windows desktop app), hide the help-text
+  // references to it so an unsupported platform isn't told to press buttons it can't see.
+  if (!nativeRecoveryOk) box.querySelectorAll(".fi-dlrecovery").forEach((e) => { e.hidden = true; });
+  if (nativeRecov && nativeRecoveryOk) {
     nativeRecov.onclick = async () => {
       if (busy) return;
       const f = cat.firmwares.find((x) => x.id === sel.value);
@@ -525,7 +553,7 @@ function build(side) {
          "A full backup is saved first, then the current firmware is overwritten.",
          "I will not unplug or power it off until it finishes."]);
       if (ok !== true) return;
-      busy = true; nativeRecov.disabled = true;
+      busy = true; lockApp(true); nativeRecov.disabled = true;
       let recoveryDone = false;
       try {
         flog.add("recovery");
@@ -554,7 +582,11 @@ function build(side) {
           else if (kicked) status("Download mode not confirmed — trying recovery anyway…");
         } catch {}
         status("Starting recovery — approve the Windows administrator prompt.");
-        await window.FM1Desktop.recoveryStart(pkg.bytes);
+        // Pass the catalog pin so main re-validates the bytes against the known hash/product before
+        // writing, and honour the start response instead of blindly polling global status (a stale
+        // prior job must not read as success).
+        const started = await window.FM1Desktop.recoveryStart(pkg.bytes, { sha256: f.sha256, product: f.product });
+        if (started && started.state === "error") throw new Error(started.message || "Recovery could not start.");
         const labels = { starting: "Requesting administrator access…", download: `Switching the ${DEV_NAME} to download mode…`, backup: "Backing up the whole flash…", writing: "Writing and verifying — keep USB and power connected…" };
         let last = "";
         for (;;) {
@@ -567,7 +599,7 @@ function build(side) {
           if (m !== last) { status(m); last = m; }
         }
       } catch (e) { status(`✗ ${(e && e.message) || e}`); }
-      finally { busy = false; nativeRecov.disabled = false; }
+      finally { busy = false; lockApp(false); nativeRecov.disabled = false; }
       if (recoveryDone) {
         // Auto-verify: wait for the user's power-cycle (the unit leaves download mode and a running
         // FM-1 re-appears on USB), then run Check automatically instead of making them press it.
@@ -597,7 +629,8 @@ function build(side) {
       }
     };
   }
-  // the persisted install journal: where an install stopped, survives reloads and crashes
+  // the persisted install journal: where an install stopped, survives reloads and crashes.
+  // Per device, so the FM-1 page never offers to finish an SMK-37 install (or vice versa).
   const journal = deviceJournal(localStorage, SMK ? "smk37" : "fm1");
   const flog = new FlashLog(localStorage);
   const vault = createPackageVault();
@@ -617,22 +650,6 @@ function build(side) {
   const rollbackBtn = box.querySelector("#inst-rollback");
   const rollbackTop = box.querySelector("#inst-rollback-top");
   const recoveryEl = box.querySelector("#inst-recovery");
-  // v1.1.6: the open Recovery sheet tracks the module-grid (.player) width instead of
-  // sitting at a fixed 1100px — it spans the grid at the default window and grows with
-  // the grid when the window is maximized. The stylesheet keeps the 1100px width as the
-  // no-JS fallback and the 96vw cap for narrow windows.
-  const fitRecovery = () => {
-    if (!recoveryEl) return;
-    if (!recoveryEl.open) { recoveryEl.style.width = ""; recoveryEl.style.maxWidth = ""; return; }
-    const grid = document.querySelector(".player") || document.querySelector(".deck");
-    const w = grid ? Math.round(grid.getBoundingClientRect().width) : 0;
-    recoveryEl.style.width = w > 0 ? `${w}px` : "";
-    recoveryEl.style.maxWidth = w > 0 ? `${w}px` : ""; // the stylesheet's 96vw cap would otherwise clip wide grids
-  };
-  if (recoveryEl) {
-    recoveryEl.addEventListener("toggle", fitRecovery);
-    window.addEventListener("resize", fitRecovery);
-  }
   const resume2Btn = box.querySelector("#inst-resume2");
   function showPending() {
     const p = pendingRecovery(journal.read());
@@ -651,7 +668,7 @@ function build(side) {
       if (resume2Btn) resume2Btn.disabled = blockFinish;
     }
     if (blockFinish) {
-      resumeBtn.title = `Blocked after ${BADREQ_LIMIT} bad-request failures — use Roll back or Advanced recovery`;
+      resumeBtn.title = `Blocked after ${BADREQ_LIMIT} bad-request failures — use Roll back or Recovery flash`;
       if (resume2Btn) resume2Btn.title = resumeBtn.title;
     } else {
       resumeBtn.title = "Finish the interrupted install with the same package";
@@ -677,8 +694,9 @@ function build(side) {
     // flash-core's HELP/explain() text is device-neutral source but written "FM-1"; on the
     // SMK-37 page flip the device name while preserving the "FM-1 Emulator" app name.
     const dn = SMK ? (t) => String(t).replace(/FM-1(?! Emulator)/g, DEV_NAME) : (t) => t;
-    // Keep the visible line short; the next step lives on hover / title.
-    status(`✗ ${dn(x.what)}`);
+    // Show the next step on the visible line too (not just hover) — a stuck user needs to see the way out.
+    // Keep the visible line short: the .fi-readout is clamped to two lines, so code and detail go to the hover title.
+    status(`✗ ${dn(x.what)}${x.next ? ` ${dn(x.next)}` : ""}`);
     statusEl.title = [dn(x.next), x.code ? `[${x.code}]` : "", dn(x.detail)].filter(Boolean).join(" ");
     return x;
   };
@@ -710,17 +728,42 @@ function build(side) {
   const bootFw = document.getElementById("fw")?.value || window.FM1?.runningFirmware?.()?.id;
   if (bootFw) followEmulator(bootFw);
 
+  const isGithubPackage = (url) => { try { return /(?:^|\.)githubusercontent\.com$|^github\.com$/i.test(new URL(url).hostname); } catch { return false; } };
   async function catalogBytes(fwId) {
     const f = cat.firmwares.find(x => x.id === fwId);
     if (!f?.package) { const e = new Error("pick a firmware package"); e.code = "badpackage"; throw e; }
+    const meta = { name: `${f.name} ${f.version || ""}`.trim(), fwId: f.id, expected: { sha256: f.sha256, product: f.product } };
+    // GitHub-hosted finds (SMK-37 radar) can't be fetched from the renderer (no CORS on release
+    // assets), so they come through the desktop bridge. The pinned sha256 is re-checked downstream.
+    if (isGithubPackage(f.package)) {
+      if (!window.FM1Desktop?.fetchFirmware) { const e = new Error("this firmware downloads from GitHub — open it in the desktop app"); e.code = "checksum"; throw e; }
+      const res = await window.FM1Desktop.fetchFirmware(f.package);
+      if (!res?.ok) { const e = new Error(`package: ${res?.error || "download failed"}`); e.code = "checksum"; throw e; }
+      const bin = atob(res.base64); const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return { bytes, ...meta };
+    }
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 30000);
-    let r;
-    try { r = await fetch(f.package, { signal: ctl.signal, cache: "no-store" }); }
-    catch { r = null; }
-    finally { clearTimeout(timer); }
-    if (!r?.ok) { const e = new Error(`package: ${r ? `HTTP ${r.status}` : "not reachable"}`); e.code = "checksum"; throw e; }
-    return { bytes: new Uint8Array(await r.arrayBuffer()), name: `${f.name} ${f.version || ""}`.trim(), fwId: f.id, expected: { sha256: f.sha256, product: f.product } };
+    try {
+      let r;
+      try { r = await fetch(f.package, { signal: ctl.signal, cache: "no-store" }); }
+      catch { r = null; }
+      if (!r?.ok) { try { r?.body?.cancel?.(); } catch {} const e = new Error(`package: ${r ? `HTTP ${r.status}` : "not reachable"}`); e.code = "checksum"; throw e; }
+      // Stream with a running size cap so a wrong/oversized URL can't exhaust memory, and keep the
+      // 30 s abort covering the whole body read (not only the response headers).
+      const CAP = 8 * 1024 * 1024;
+      const reader = r.body.getReader();
+      const chunks = []; let total = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.length;
+        if (total > CAP) { try { reader.cancel(); } catch {} const e = new Error("package: firmware file is too large"); e.code = "checksum"; throw e; }
+        chunks.push(value);
+      }
+      const bytes = new Uint8Array(total); let off = 0; for (const c of chunks) { bytes.set(c, off); off += c.length; }
+      return { bytes, ...meta };
+    } finally { clearTimeout(timer); }
   }
   async function sourceBytes() {
     if (uploaded) return { ...uploaded, fwId: null, expected: {} };
@@ -757,13 +800,14 @@ function build(side) {
   async function doFlash(mode) {
     if (busy) return;
     if (!navigator.requestMIDIAccess) { failure(Object.assign(new Error(""), { code: "midiaccess" })); return; }
-    busy = true;
+    busy = true; lockApp(true);
     lastStep = null;
     flashBtn.disabled = true;
     resumeBtn.disabled = true;
     if (resume2Btn) resume2Btn.disabled = true;
     rollbackBtn.disabled = true;
     if (rollbackTop) rollbackTop.disabled = true;
+    if (recoverStockBtn) recoverStockBtn.disabled = true;
     box.setAttribute("aria-busy", "true");
     if (deviceLab) deviceLab.disabled = true;
     let started = false;
@@ -784,6 +828,10 @@ function build(side) {
       } else if (mode === "resume" && pending && (pending.kind === "resume" || pending.kind === "retry")) {
         // Always reload the package recorded in the journal — never a different list pick.
         src = await journalBytes(pending.journal);
+      } else if (mode === "recover") {
+        // Recover to stock: a bundled factory package chosen by the detected board (set by the button).
+        if (!recoverTarget) { status("No bundled stock firmware for this device."); return; }
+        src = await catalogBytes(recoverTarget);
       } else {
         src = await sourceBytes();
       }
@@ -807,6 +855,9 @@ function build(side) {
       const access = await ensureAccess();   // shared with the Scan/connection system; coded errors
       try { window.FM1MidiRelease?.(); } catch {}
       const up = new Updater(access, (m) => status(m));
+      // From here a write can begin: expose Stop, which aborts up.serve() at the next packet.
+      activeUpdater = up;
+      stopBtn.hidden = false; stopBtn.disabled = false;
       const seen = await up.detect();
       if (!seen.found) throw Object.assign(new Error((seen.diag || []).join("; ")), { code: seen.code });
       if (mode === "deploy" && seen.inUpdateMode) throw Object.assign(new Error(seen.id), { code: "inupdate" });
@@ -832,7 +883,15 @@ function build(side) {
         status(`The ${DEV_NAME} is running ${seen.id}, not waiting in update mode, so there is nothing to roll back. Use Install if you want a different firmware.`);
         return;
       }
-      if ((mode === "deploy" || (mode === "resume" && pending?.kind === "retry")) && seen.model !== pkg.product.split("_")[0]) {
+      // A recover that re-detects into update mode here can't report its board model over USB-MIDI,
+      // so the family guard below can't run and the loader write would be unguarded. On a native-
+      // capable platform refuse it and send the user back to "Recover to stock", which routes an
+      // update-mode unit to the model-checked native recovery (it backs up and reads the real model
+      // first). Off a native platform there is no safer path, so the loader-warned write stands.
+      if (mode === "recover" && seen.inUpdateMode && nativeRecoveryOk) {
+        throw Object.assign(new Error(`${seen.id} is in update mode — press “Recover to stock” again to use the model-checked recovery.`), { code: "model" });
+      }
+      if ((mode === "deploy" || (mode === "resume" && pending?.kind === "retry") || (mode === "recover" && !seen.inUpdateMode)) && familyOf(seen.model) !== familyOf(pkg.product.split("_")[0])) {
         throw Object.assign(new Error(seen.id), { code: "model" });
       }
 
@@ -848,7 +907,7 @@ function build(side) {
         if (!cont) { flog.add("cancel"); status("Cancelled. Nothing was written."); return; }
       }
 
-      const verb = mode === "deploy" || pending?.kind === "retry" ? "Install" : mode === "resume" ? "Finish" : "Roll back";
+      const verb = mode === "recover" ? "Recover to stock" : mode === "deploy" || pending?.kind === "retry" ? "Install" : mode === "resume" ? "Finish" : "Roll back";
       const staleNote = pending?.stale ? ` Interrupted ${Math.max(1, Math.round(journalAgeMs(pending.journal) / 3600000))} h ago — only if it stayed powered.` : "";
       let riskNote = " No flash backup · your risk.";
       if ((mode === "deploy" || pending?.kind === "retry") && !flags.hasRollbackTarget) {
@@ -856,44 +915,23 @@ function build(side) {
       } else if ((mode === "deploy" || pending?.kind === "retry") && !flags.rollbackReady) {
         riskNote += " Prior package missing for rollback.";
       }
-      const yesLabel = mode === "deploy" || pending?.kind === "retry" ? "Install" : mode === "resume" ? "Finish" : "Roll back";
+      const yesLabel = mode === "recover" ? "Recover" : mode === "deploy" || pending?.kind === "retry" ? "Install" : mode === "resume" ? "Finish" : "Roll back";
       // "retry" = failed before the loader wrote anything → a fresh install, not a loader resume.
-      const throughLoader = mode === "rollback" || (mode === "resume" && pending?.kind === "resume");
+      // "recover" writes stock: through the waiting loader if the unit is already in update mode,
+      // otherwise a full install (running → loader → write).
+      const throughLoader = mode === "rollback" || (mode === "resume" && pending?.kind === "resume") || (mode === "recover" && seen.inUpdateMode);
       // A device already in update mode reports a generic loader identity with no board family, so the
       // model guard above cannot run on this path — warn before writing so the wrong board can't be bricked.
       const loaderWarn = throughLoader ? " Can’t verify the board model in update mode — keep only the target board connected." : "";
-      // F3 chip-profile gate. The app cannot read the unit's flash chip over USB-MIDI (the JEDEC
-      // id only surfaces in download mode), so the gate keys on the chip selected for this unit
-      // in Controls ("" auto, "1" Puya, "2" UC25HQ80) plus chip support recorded for the package.
-      const freshWrite = mode === "deploy" || pending?.kind === "retry";
-      const pkgChip = freshWrite ? (cat.firmwares.find((x) => x.id === src.fwId)?.chip || null) : null;
-      const unitChip = (() => { try { return document.getElementById("chip")?.value || localStorage.getItem("fm1.chip") || ""; } catch { return ""; } })();
-      let chipNote = "";
-      if (freshWrite && unitChip === "2" && pkgChip === "puya") {
-        const go = await askConfirm(
-          `${src.name} only supports the early Puya flash chip, but this unit is set to the 2026 UC25HQ80 chip. On a UC25 unit it can lose saved settings after power-off and updates can stall. Install it anyway?`,
-          "Install anyway",
-        );
-        if (!go) { flog.add("cancel"); status("Cancelled. Nothing was written."); return; }
-      } else if (freshWrite && unitChip === "1" && pkgChip === "uc25") {
-        const go = await askConfirm(
-          `${src.name} is built for the 2026 UC25HQ80 flash chip, but this unit is set to the early Puya chip. It may not run correctly on a Puya unit. Install it anyway?`,
-          "Install anyway",
-        );
-        if (!go) { flog.add("cancel"); status("Cancelled. Nothing was written."); return; }
-      } else if (freshWrite && unitChip === "2" && !pkgChip) {
-        chipNote = " This package's flash-chip support isn't recorded — on a UC25HQ80 unit, firmware that only knows the early Puya chip can lose saves after power-off.";
-      }
       // Short confirm. Fail-safes (journal / vault / package checks) stay.
       const answer = await askConfirm(
-        `${verb} ${src.name} → ${seen.id}? Leave USB connected until it restarts.${staleNote} ${riskNote}${loaderWarn}${chipNote}`,
+        `${verb} ${src.name} → ${seen.id}? Leave USB connected until it restarts.${staleNote} ${riskNote}${loaderWarn}`,
         yesLabel,
       );
       if (!answer) { flog.add("cancel"); status("Cancelled. Nothing was written."); return; }
 
       flog.add("confirm", { product: pkg.product, mode: mode === "deploy" ? "install" : mode });
       journal.begin({ fwId: src.fwId, name: src.name, product: pkg.product, sha256: pkg.sha256, previous: seen.id, resume: throughLoader });
-      try { globalThis.FM1Desktop?.setInstallActive?.(true); } catch { /* browser: beforeunload covers it */ }
       started = true;
       if (!throughLoader) {
         status(`Installing ${src.name} (${pkg.product}) — keep the ${DEV_NAME} plugged in and switched on…`);
@@ -914,18 +952,22 @@ function build(side) {
         else journal.fail(e && e.code);
       }
       const { code } = failure(e);
+      // A user-initiated Stop is not a failure: show a calm, neutral line (no ✗) and point at Finish.
+      if (code === "aborted") status(`■ Stopped. The ${DEV_NAME} is safe in update mode — press Finish interrupted install to resume.`);
       flog.add("fail", { code, mode: mode === "deploy" ? "install" : mode });
       const UNREACHABLE = ["downloadmode", "notfound", "noport", "nomidi", "badreqlimit", "vaultmissing", "norollback"];
       if (UNREACHABLE.includes(code) || pendingRecovery(journal.read())) recoveryEl.open = true;
       if ((code === "downloadmode" || code === "vaultmissing" || code === "norollback" || code === "badreqlimit") && advancedEl) advancedEl.open = true;
     } finally {
-      try { globalThis.FM1Desktop?.setInstallActive?.(false); } catch { /* browser */ }
-      busy = false;
+      busy = false; lockApp(false);
+      activeUpdater = null;
+      stopBtn.hidden = true; stopBtn.disabled = false;
       flashBtn.disabled = false;
       resumeBtn.disabled = false;
       if (resume2Btn) resume2Btn.disabled = false;
       rollbackBtn.disabled = false;
       if (rollbackTop) rollbackTop.disabled = false;
+      if (recoverStockBtn) recoverStockBtn.disabled = false;
       box.removeAttribute("aria-busy");
       if (deviceLab) deviceLab.disabled = false;
       prog.removeAttribute("active");
@@ -937,10 +979,74 @@ function build(side) {
   }
 
   // closing the window mid-install interrupts it; ask first (the desktop app shows a dialog)
-  addEventListener("beforeunload", (e) => { if (busy && journal.read()?.status === "running") { e.preventDefault(); e.returnValue = ""; } });
+  // Any write in progress (OTA or native recovery) cancels unload — this is what main's
+  // will-prevent-unload hooks into to block a menu/programmatic reload during the lock.
+  addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
 
   flashBtn.onclick = () => doFlash("deploy");
   resumeBtn.onclick = (e) => { e.preventDefault(); doFlash("resume"); };
+  // Recover to stock: look at the connected board, pick its bundled factory package, and flash it —
+  // through the loader if it is stuck in update mode, or a full install if it is still running.
+  if (recoverStockBtn) recoverStockBtn.onclick = async () => {
+    if (busy) return;
+    const canMidi = !!navigator.requestMIDIAccess;
+    const hasEngine = nativeRecoveryOk && !!nativeRecov;
+    // Never a dead end: when the unit won't answer over USB-MIDI (black screen, renamed port, or
+    // already in ROM download mode), recover to the bundled factory stock the low-level way. This
+    // routes the bundled stock package through the tested download-mode recovery, so there is always
+    // a way back even with no previous in-app install to roll back to.
+    const downloadModeStock = async (lead) => {
+      if (!hasEngine) {
+        failure(Object.assign(new Error("not reachable over USB-MIDI"), { code: canMidi ? "notfound" : "midiaccess" }));
+        recoveryEl.open = true; return;
+      }
+      const stocks = cat.firmwares.filter((f) => f.stock && f.package);
+      if (!stocks.length) { status(`No bundled stock firmware for the ${DEV_NAME} yet.`); return; }
+      let stockId = stocks.length === 1 ? stocks[0].id : null;
+      if (!stockId) {
+        const labelOf = (f) => ((f.build || f.name || "").toString().replace(/stock firmware/i, "").replace(/[()]/g, "").trim() || f.name);
+        const pick = await askConfirm(
+          `${lead}Recover to factory stock the low-level way: this forces ROM download mode, saves a full flash backup to your Documents first, then writes and verifies (needs administrator). Which board is it? A wrong pick is refused and the backup is kept.`,
+          labelOf(stocks[0]), labelOf(stocks[1]));
+        stockId = pick === true ? stocks[0].id : pick === "alt" ? stocks[1].id : null;
+      }
+      if (!stockId) { status("Recovery cancelled — nothing was written."); return; }
+      sel.value = stockId;
+      recoveryEl.open = true;
+      nativeRecov.click();   // the tested download-mode recovery flow, with the bundled stock
+    };
+    if (!canMidi) { await downloadModeStock(""); return; }
+    try {
+      status(`Looking for the ${DEV_NAME} to recover…`);
+      const access = await ensureAccess();
+      try { window.FM1MidiRelease?.(); } catch {}
+      const seen = await new Updater(access).detect();
+      if (!seen.found) {
+        await downloadModeStock(`The ${DEV_NAME} isn't answering over USB-MIDI — it may be black-screen or already in download mode. `);
+        return;
+      }
+      // In the update loader the unit reports a generic identity that can't name the board family, so
+      // recover-to-stock cannot safely pick an image over MIDI. Route to the native download-mode
+      // engine, which reads the real chip/model from a full backup and refuses a cross-family write
+      // before anything is written (Windows only; otherwise downloadModeStock points at the help panel).
+      if (seen.inUpdateMode) {
+        await downloadModeStock(`The ${DEV_NAME} is in update mode, which can't report its board model over USB-MIDI. `);
+        return;
+      }
+      const id = stockRecoveryId(seen.model || seen.id);
+      if (!id) { status(`No bundled stock firmware for ${seen.id} yet. Pick a firmware from the list to install.`); return; }
+      recoverTarget = id;
+      doFlash("recover");
+    } catch (e) { failure(e); }
+  };
+  // Stop a running flash: abort the serve loop at the next packet. The device stays in the
+  // update loader, so no USB unplug is needed and the install can be finished later.
+  stopBtn.onclick = () => {
+    if (!activeUpdater) return;
+    activeUpdater.abort();
+    stopBtn.disabled = true;
+    status(`Stopping… letting the current packet finish. The ${DEV_NAME} stays safe in update mode.`);
+  };
   rollbackBtn.onclick = () => doFlash("rollback");
   if (rollbackTop) rollbackTop.onclick = () => doFlash("rollback");
 
@@ -969,11 +1075,11 @@ function build(side) {
     if (seen?.found && seen.inUpdateMode) return `Found, waiting in update mode.\nAn install did not finish. Press Finish interrupted install with the same firmware, or Roll back. Do not switch the ${DEV_NAME} off first.`;
     if (seen?.found) return `Found and answering: ${seen.id}.\nIts firmware starts and answers over USB, so a black screen here is most likely a firmware or display problem. Next: install a firmware you know works (for example the official one) with Install.`;
     if (seen?.code === "busy") return "Found, but another app is using its MIDI port.\nClose DAWs and MIDI tools, then check again.";
-    if (has("download")) return "Detected in the chip's download mode (Windows shows a disk called “WL82 UBOOT1.00”).\nThis app cannot install in this mode. If Windows offers to format the disk, press Cancel. A separate tool can work with it: see Advanced recovery below.";
+    if (has("download")) return "Detected in the chip's download mode (Windows shows a disk called “WL82 UBOOT1.00”).\nThis app cannot install in this mode. If Windows offers to format the disk, press Cancel. A separate tool can work with it: see the recovery buttons below.";
     if (has("update")) return "Detected as the update loader, but it did not answer over MIDI.\nClose other MIDI apps, replug the cable, and check again. Do not switch it off.";
-    if (jieli) return `A JieLi USB device is present (${usbSummary(usb)}) but did not answer as an ${DEV_NAME}.\nClose other MIDI apps, replug the cable and check again. If it stays like this, see Advanced recovery below.`;
-    if (usb && !usb.ok) return `Not found over USB-MIDI. The Windows USB check is not available here.\nIf Windows shows a disk called “WL82 UBOOT1.00”, the ${DEV_NAME} is in download mode: see Advanced recovery below. Otherwise follow the steps below.`;
-    if (!usb) return `Not found over USB-MIDI.\nIf the computer shows a disk called “WL82 UBOOT1.00”, the ${DEV_NAME} is in download mode: see Advanced recovery below. Otherwise follow the steps below.`;
+    if (jieli) return `A JieLi USB device is present (${usbSummary(usb)}) but did not answer as an ${DEV_NAME}.\nClose other MIDI apps, replug the cable and check again. If it stays like this, see the recovery buttons below.`;
+    if (usb && !usb.ok) return `Not found over USB-MIDI. The Windows USB check is not available here.\nIf Windows shows a disk called “WL82 UBOOT1.00”, the ${DEV_NAME} is in download mode: see the recovery buttons below. Otherwise follow the steps below.`;
+    if (!usb) return `Not found over USB-MIDI.\nIf the computer shows a disk called “WL82 UBOOT1.00”, the ${DEV_NAME} is in download mode: see the recovery buttons below. Otherwise follow the steps below.`;
     return `Not detected: no ${DEV_NAME} on USB-MIDI and no JieLi USB device.\nThis alone does not mean the ${DEV_NAME} is broken. Follow the steps below, checking again after each one. If nothing ever appears, stop: installing again cannot reach it.`;
   }
   if (triageBtn) triageBtn.onclick = async () => {
@@ -1013,7 +1119,7 @@ function build(side) {
     if (p) {
       const j = p.journal;
       const age = p.stale ? ` This record is ${Math.max(1, Math.round(journalAgeMs(j) / 3600000))} h old.` : "";
-      if (p.badreqBlocked) status(`Finish is blocked for ${j.name} after ${BADREQ_LIMIT} bad-request failures. Use Roll back${p.rollback ? ` to ${p.rollback.name}` : ""} or Advanced recovery. Keep the ${DEV_NAME} powered.${age}`);
+      if (p.badreqBlocked) status(`Finish is blocked for ${j.name} after ${BADREQ_LIMIT} bad-request failures. Use Roll back${p.rollback ? ` to ${p.rollback.name}` : ""} or Recovery flash. Keep the ${DEV_NAME} powered.${age}`);
       else if (p.kind === "retry") status(`An install of ${j.name} stopped before the firmware was written. Press Finish interrupted install (or Install) to try again.${age}`);
       else if (p.kind === "restart") status(`${j.name} was written but the ${DEV_NAME} had not restarted yet. Switch it off and on, then press Check.${age}`);
       else status(`An install of ${j.name} did not finish. Keep the ${DEV_NAME} switched on, reconnect it, and press Finish interrupted install${p.rollback ? `, or roll back to ${p.rollback.name}` : ""}. If its screen is black and nothing is found, see Screen black or not found?${age}`);

@@ -33,9 +33,20 @@ const manifest = json("site/emulator/firmwares.json");
 const sources = json("FIRMWARE-SOURCES.json");
 const catalog = json("site/catalog.json");
 const entries = manifest.firmwares;
+// Factory recovery images (M-VAVE stock) are a distinct, intentional class: SHA-256 and
+// product-identity checked like every package, but proprietary and not GitHub-sourced, so they are
+// not in the open-license source manifest and skip the open-license / repo / order checks. The
+// exemption is pinned to this explicit allowlist (id + product + exact hash), NOT to a truthy
+// `stock` flag — so a non-factory package cannot bypass the licensing checks by claiming stock.
+const FACTORY = {
+  "stock-fm1-016":         { product: "FM-1_016",         sha256: "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5" },
+  "stock-smk37-elite-016": { product: "SMK-37 Elite_016", sha256: "b2ee38abfef3ae922e4eecdb8a551e14345300ae6f270265feacd33b6ef99cb6" },
+};
+const isFactory = e => { const f = FACTORY[e.id]; return !!f && f.sha256 === e.sha256 && f.product === e.product; };
+const openEntries = entries.filter(e => !isFactory(e));
 assert.equal(packageJson.version, lock.version, "package-lock root version");
 assert.equal(packageJson.version, lock.packages[""].version, "package-lock package version");
-assert.equal(entries.length, sources.firmwares.length, "source manifest count");
+assert.equal(openEntries.length, sources.firmwares.length, "source manifest count");
 assert.ok(entries.length >= 250, "expanded public firmware set");
 assert.ok(entries.some(entry => entry.id === manifest.default), "default firmware exists");
 assert.ok(catalog.firmwares.length >= 160, "current open-license Hub catalog");
@@ -45,10 +56,13 @@ let previous = "9999";
 for (const entry of entries) {
   assert.ok(!ids.has(entry.id), `unique id: ${entry.id}`);
   assert.ok(!hashes.has(entry.sha256), `unique package bytes: ${entry.id}`);
-  assert.match(entry.license, /^(?:GPL-|LGPL-|AGPL-|MPL-|Apache-|BSD-|MIT$|ISC$)/, `${entry.id}: open license`);
-  assert.match(entry.repo, /^https:\/\/github\.com\//, `${entry.id}: source repository`);
-  assert.ok(String(entry.released || "") <= previous, `${entry.id}: newest-to-oldest order`);
-  previous = String(entry.released || "");
+  assert.equal(!!entry.stock, isFactory(entry), `${entry.id}: stock flag matches the factory allowlist`);
+  if (!isFactory(entry)) {
+    assert.match(entry.license, /^(?:GPL-|LGPL-|AGPL-|MPL-|Apache-|BSD-|MIT$|ISC$)/, `${entry.id}: open license`);
+    assert.match(entry.repo, /^https:\/\/github\.com\//, `${entry.id}: source repository`);
+    assert.ok(String(entry.released || "") <= previous, `${entry.id}: newest-to-oldest order`);
+    previous = String(entry.released || "");
+  }
   const file = resolve(emulator, entry.package);
   assert.ok(inside(site, file), `${entry.id}: package remains inside site`);
   assert.ok(existsSync(file), `${entry.id}: package exists`);
@@ -78,8 +92,11 @@ const smk37 = json("site/emulator/smk37/firmwares.json");
   for (const entry of smk37.firmwares) {
     assert.ok(!smkIds.has(entry.id), `unique SMK37 id: ${entry.id}`);
     assert.ok(!smkHashes.has(entry.sha256), `unique SMK37 package bytes: ${entry.id}`);
-    assert.match(entry.license, /^(?:GPL-|LGPL-|AGPL-|MPL-|Apache-|BSD-|MIT$|ISC$)/, `${entry.id}: SMK37 open license (SPDX)`);
-    assert.match(entry.repo, /^https:\/\/github\.com\//, `${entry.id}: SMK37 source repository`);
+    assert.equal(!!entry.stock, isFactory(entry), `${entry.id}: SMK37 stock flag matches the factory allowlist`);
+    if (!isFactory(entry)) {
+      assert.match(entry.license, /^(?:GPL-|LGPL-|AGPL-|MPL-|Apache-|BSD-|MIT$|ISC$)/, `${entry.id}: SMK37 open license (SPDX)`);
+      assert.match(entry.repo, /^https:\/\/github\.com\//, `${entry.id}: SMK37 source repository`);
+    }
     assert.match(entry.sha256 || "", /^[a-f0-9]{64}$/, `${entry.id}: SMK37 SHA-256 recorded`);
     const file = resolve(emulator, entry.package);
     assert.ok(inside(site, file), `${entry.id}: SMK37 package remains inside site`);
@@ -288,9 +305,9 @@ assert.ok(!/isSafeRemembered\([A-Za-z_$][\w$.]*\)/.test(text("site/emulator/cata
 const readme = text("README.md");
 {
   const claims = [...readme.matchAll(/(\d+) open-license firmwares built in/g), ...readme.matchAll(/(\d+) packages, newest first/g)];
-  assert.ok(claims.length >= 2 && claims.every(m => Number(m[1]) === entries.length), "README firmware count");
+  assert.ok(claims.length >= 2 && claims.every(m => Number(m[1]) === openEntries.length), "README firmware count");
 }
-assert.match(text("THIRD-PARTY.md"), new RegExp(`Bundled firmware \\(${entries.length}\\)`), "third-party count");
+assert.match(text("THIRD-PARTY.md"), new RegExp(`Bundled firmware \\(${openEntries.length}\\)`), "third-party count");
 assert.ok(packageJson.build.files.includes("FIRMWARE-SOURCES.json"), "source manifest included in packaged app");
 assert.ok(packageJson.build.files.includes("LICENSES/**/*"), "third-party license texts included in packaged app");
 // Link/nav guard: every internal page or asset referenced by the shipped pages must
@@ -327,4 +344,4 @@ assert.ok(packageJson.build.files.includes("LICENSES/**/*"), "third-party licens
   console.log(`link/nav check: ${refs.size} internal references resolve in site/`);
 }
 
-console.log(`PASS: ${entries.length} unique, open-license FM-1 packages; hashes, identities, order, source manifest, patch, and resource loader verified.`);
+console.log(`PASS: ${openEntries.length} open-license FM-1 packages + ${entries.length - openEntries.length} bundled factory image(s); hashes, identities, order, source manifest, patch, and resource loader verified.`);

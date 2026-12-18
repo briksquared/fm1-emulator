@@ -3,6 +3,22 @@
   "default": "felucca",
   "firmwares": [
     {
+      "id": "stock-fm1-016",
+      "name": "Stock firmware (FM-1)",
+      "version": "016",
+      "kind": "stock",
+      "author": "M-VAVE / Cute Studio",
+      "license": "Proprietary (M-VAVE factory firmware)",
+      "about": "Official factory firmware (V16) for the M-VAVE FM-1. One build runs on both the early Puya and the 2026 UC25HQ80 flash chips. Bundled for recovery: flash this to return a unit to stock after a bad or interrupted install.",
+      "package": "../fw/stock-fm1-016.fwsc",
+      "sha256": "d017fb65e70aca97ee29d944470c3515a74581df5c0576bf70de917c7b2b61d5",
+      "product": "FM-1_016",
+      "repo": null,
+      "sourceId": null,
+      "recovery": true,
+      "stock": true
+    },
+    {
       "id": "soundplant",
       "name": "SoundPlant",
       "version": "2.1.0",

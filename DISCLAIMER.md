@@ -7,7 +7,9 @@ by, sponsored by, or endorsed by M-VAVE or any of its affiliates.
   to describe what this software is compatible with (nominative use). No claim of ownership is
   made over those marks.
 - This emulator was built to run FM-1 firmware in software for learning, convenience, and fun.
-  It contains no M-VAVE proprietary code and does not bundle M-VAVE's stock firmware.
+  The emulator itself contains no M-VAVE proprietary code. It does bundle M-VAVE's FM-1 and
+  SMK-37 Elite factory stock images, redistributed unchanged solely so a user can recover a
+  device to stock.
 - The **bundled firmwares are the work of their respective authors**, redistributed unchanged
   under their own open-source licenses (all GPL-3.0). See [THIRD-PARTY.md](THIRD-PARTY.md). If you
   are the author of a bundled firmware and want it added or removed, please open an issue.

@@ -545,6 +545,7 @@ The 439 Firmware Hub packages use the license and checksum published in the live
 - **“Emulating a Synthesizer Before It Arrives”** (fm1-emu-report.pdf) — the project's own technical write-up.
 - **M-Flasher** by Julius Vitkauskas — the Windows recovery/flashing tool for backing up, restoring, and reinstalling FM-1 firmware. Bundled unmodified (v0.6.1) in the Windows build only. License: MIT. https://github.com/jvitkauskas/m-flasher
 - **Fonts** — loaded from Google Fonts at runtime when online; the UI falls back to system fonts offline.
+- **M-VAVE factory stock firmware** — the FM-1 and SMK-37 Elite stock images, bundled unchanged so the app can restore a device to stock (Recover to stock).
 
 ## Deliberately not bundled
 
@@ -552,4 +553,3 @@ The 439 Firmware Hub packages use the license and checksum published in the live
 - Known emulator failures (halted CPU or blank LCD) and unconfirmed slow boots — currently BB1 (halt) and Bubba Machine (blank LCD).
 - MPFM1's published package: its code is MIT, but its README identifies bundled Nintendo audio/art as separately non-MIT.
 - Wrong-device SMK-37, Pocket, MKE-P37, and Donner builds.
-- M-VAVE stock firmware.

@@ -32,6 +32,11 @@ const within = (promise, ms) => {
   return Promise.race([promise, new Promise((_, no) => { tm = setTimeout(() => no(new Error('timeout')), ms) })]).finally(() => clearTimeout(tm))
 }
 const IS_OTA = (id) => /^ota-/i.test(id.model)
+// Install model-guard family. SMK-37 "Pro" and "Elite" are the SAME board (same JieLi chip + 1 MiB
+// flash map, one emulator/panel here); only the identity string each firmware stamps differs. So the
+// guard matches at this family level — any SMK-37 package installs on any SMK-37 — while FM-1 (a
+// genuinely different board) stays blocked. Anything else compares as its own exact model.
+export const familyOf = (model) => /^SMK-37\b/i.test(model || '') ? 'SMK-37' : model
 // Names emitted by known FM-1 firmware USB MIDI descriptors — tried first as a fast path.
 // Match common USB/BLE product strings: "FM-1", "FM1", "Mutable Dreams FM-1", M-VAVE, SMK-37, etc.
 export const isCandidatePort = (name) => /fm[\s_-]?1|mutable\s*dreams|masif|patchwerk|melodee|m[\s-]?vave|smk[\s-]?37|felucca|ota|composite|sinco|usb-midi|hortator/i.test(name || '')
@@ -149,10 +154,12 @@ class Link {
     this.waiter = null
     this._closed = false
     midiUpdaterLinks++
-    // Chain — do not wipe the emulator's MIDI-in handler (Keys / panel host).
-    this._prevMidi = input.onmidimessage
-    input.onmidimessage = (ev) => {
-      try { if (typeof this._prevMidi === "function") this._prevMidi(ev) } catch (_) {}
+    // Receive via addEventListener, NOT onmidimessage. While the emulator is running it keeps
+    // rebinding input.onmidimessage (Keys / panel host); a handler set on onmidimessage here gets
+    // wiped mid-handshake, so a live device that DOES answer looks "not found" / unreadable over USB.
+    // An added listener survives that rebind, and we never touch onmidimessage, so the emulator's own
+    // handler keeps working untouched. (open() here matches the implicit open onmidimessage used to do.)
+    this._listener = (ev) => {
       if (!ev?.data?.length || ev.data[0] !== 0xf0) return
       this.q.push(Array.from(ev.data))
       if (this.waiter) {
@@ -161,6 +168,10 @@ class Link {
         w()
       }
     }
+    try { input.addEventListener("midimessage", this._listener) } catch (_) {}
+    // open() is async: swallow a rejected promise too, not only a synchronous throw, or a port that
+    // refuses to open raises an unhandled rejection.
+    try { input.open?.()?.catch?.(() => {}) } catch (_) {}
   }
   _releaseHandlerSlot() {
     if (this._closed) return
@@ -184,8 +195,9 @@ class Link {
   }
   // a send that fails while the port is still present is retried with backoff (a busy USB
   // stack); false once the port is gone or every retry failed
-  async sendRetry(bytes, t) {
+  async sendRetry(bytes, t, aborted) {
     for (let i = 0; i < t.retries; i++) {
+      if (aborted?.()) return false   // a Stop during backoff must not fire the next (UPGRADE) send
       if (this.send(bytes)) return true
       if (this.lost) return false
       await sleep(t.backoff * 2 ** i)
@@ -209,13 +221,13 @@ class Link {
     return this.q.shift() || null
   }
   close() {
-    // Restore the previous handler; do not force-close ports the emulator still uses for play.
-    try { this.input.onmidimessage = this._prevMidi || null } catch (_) {}
+    // Remove only our listener; never touch the emulator's onmidimessage or force-close ports it plays on.
+    try { this.input.removeEventListener("midimessage", this._listener) } catch (_) {}
     this._releaseHandlerSlot()
   }
   /** After a successful flash path, release OS ports that only the updater opened. */
   releasePorts() {
-    try { this.input.onmidimessage = this._prevMidi || null } catch (_) {}
+    try { this.input.removeEventListener("midimessage", this._listener) } catch (_) {}
     this._releaseHandlerSlot()
     try { this.input.close() } catch (_) {}
     try { this.output.close() } catch (_) {}
@@ -244,7 +256,14 @@ export class Updater {
     this.access = access
     this.log = log || (() => {})
     this.t = { ...TIMING, ...(options.timing || {}) }
+    this.aborted = false
   }
+
+  // Ask an in-progress serve() to stop at the next packet boundary. Stopping between whole
+  // packets cannot corrupt the device: it stays waiting in the update loader, so the write is
+  // resumable with Finish interrupted install. serve()'s callers release the port in their
+  // own finally, so no teardown is needed here.
+  abort() { this.aborted = true }
 
   // open both ports, retrying with backoff; an open that never settles counts as a failure
   async open(input, output) {
@@ -269,8 +288,17 @@ export class Updater {
   async find(filter, diag) {
     const outs = [...this.access.outputs.values()].filter((o) => o.state !== 'disconnected')
     const live = [...this.access.inputs.values()].filter((i) => i.state !== 'disconnected')
-    // Prefer specific names ("Mutable Dreams FM-1") over bare "FM-1" ghost SoftwareDevices.
-    const bySpecificity = (a, b) => String(b.name || '').length - String(a.name || '').length
+    // Prefer specific names ("Mutable Dreams FM-1") over bare "FM-1" ghost SoftwareDevices — BUT a
+    // Windows "MIDIIN2 (X)" / "MIDIOUT3 (X)" is a secondary port of the same device, not a more
+    // specific device, and the unit answers on its BASE port. Those numbered sub-ports made the name
+    // longer, so longest-first probed them first and burned 3×handshake each before reaching the base
+    // port (the device looked like it hung on "Reading USB-MIDI…"). So: base ports first, then by length.
+    const isSubPort = (n) => /\bMIDI(?:IN|OUT)\d+\b/i.test(n || '')
+    const bySpecificity = (a, b) => {
+      const sa = isSubPort(a.name), sb = isSubPort(b.name)
+      if (sa !== sb) return sa ? 1 : -1
+      return String(b.name || '').length - String(a.name || '').length
+    }
     const ordered = [
       ...live.filter((i) => isCandidatePort(i.name) && !isBluetoothMidiPort(i.name)).sort(bySpecificity),
       ...live.filter((i) => !isCandidatePort(i.name) && !isKnownOtherGear(i.name) && !isBluetoothMidiPort(i.name)).sort(bySpecificity),
@@ -328,6 +356,7 @@ export class Updater {
     let served = 0,
       last = Date.now()
     for (;;) {
+      if (this.aborted) return { served, finished: false, aborted: true }
       const pkt = await link.read(this.t.poll)
       if (!pkt) {
         if (link.lost) return { served, finished: false, lost: true }
@@ -375,16 +404,20 @@ export class Updater {
       throw fail('inupdate', `The FM-1 is already in update mode (${dev.id.text}): an earlier install did not finish. Press Finish interrupted install to finish it, or roll back to the previous firmware.`, dev.id.text)
     }
     const [model] = product.split('_')
-    if (dev.id.model !== model) {
+    if (familyOf(dev.id.model) !== familyOf(model)) {
       dev.link.releasePorts()
       throw fail('model', `the device is ${dev.id.text}, the package is for ${product}`, dev.id.text)
     }
     const t = this.t
     step('start', dev.id.text)
-    if (!(await dev.link.sendRetry(UPGRADE, t))) { dev.link.releasePorts(); throw fail('lost', 'the device was disconnected before the install started: nothing was written') }
+    // A Stop pressed during detection/preparation must not still send UPGRADE: check before the send
+    // so the device is left exactly as found (not nudged toward update mode on a cancel).
+    if (this.aborted) { dev.link.releasePorts(); throw fail('aborted', 'you stopped before the install started; nothing was sent or written') }
+    if (!(await dev.link.sendRetry(UPGRADE, t, () => this.aborted))) { dev.link.releasePorts(); throw fail(this.aborted ? 'aborted' : 'lost', this.aborted ? 'you stopped before the install started; nothing was sent or written' : 'the device was disconnected before the install started: nothing was written') }
     await sleep(t.settle)
     let s1
     try { s1 = await this.serve(dev.link, image, 0xe0000000, t.stageIdle, (n) => step('stage', n)) } finally { dev.link.releasePorts() }
+    if (s1.aborted) throw fail('aborted', 'you stopped the install during preparation; nothing was written to the firmware area')
     if (!s1.finished) {
       // Never got a single read request back: the device answered identity but did
       // not enter update mode — most likely a firmware without in-app OTA. Point at
@@ -404,6 +437,7 @@ export class Updater {
   async complete(ota, image, product, step) {
     const t = this.t
     const s2 = await this.write(ota, image, step)
+    if (s2.aborted) throw fail('aborted', `you stopped the install after ${s2.served} packets; the device is waiting in update mode`)
     if (!s2.finished) throw fail(s2.lost ? 'lost' : 'stopped', `the loader ${s2.lost ? 'was disconnected' : 'stopped'} after ${s2.served} requests. Keep it switched on, replug, press Check, and if it shows update mode press Finish interrupted install.`)
     step('reboot')
     await sleep(t.rebootBoot)
@@ -417,7 +451,8 @@ export class Updater {
 
   // step 2 with the loader found by find()/waitFor()
   async write(ota, image, step) {
-    if (!(await ota.link.sendRetry(UPGRADE, this.t))) { ota.link.releasePorts(); return { served: 0, finished: false, lost: true } }
+    if (this.aborted) { ota.link.releasePorts(); return { served: 0, finished: false, aborted: true } }
+    if (!(await ota.link.sendRetry(UPGRADE, this.t, () => this.aborted))) { ota.link.releasePorts(); return { served: 0, finished: false, aborted: this.aborted, lost: !this.aborted } }
     await sleep(this.t.settle)
     try { return await this.serve(ota.link, image, 0xf0000000, this.t.writeIdle, (n) => step('write', n)) } finally { ota.link.releasePorts() }
   }

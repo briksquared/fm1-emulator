@@ -155,9 +155,13 @@ export class FlashJournal {
     if (!sha256 || !/^[a-f0-9]{64}$/i.test(sha256)) throw new Error("install journal: package sha256 required before writing");
     if (product && !PRODUCT_RE_OTA.test(product)) throw new Error("install journal: refusing unsupported product");
     const prior = this.read();
+    // Carry the bad-request count forward when this is another attempt at the SAME package, so
+    // BADREQ_LIMIT actually accumulates across repeated Finish attempts instead of resetting each time.
+    const samePkg = prior && prior.sha256 === sha256.toLowerCase() && (prior.status === "running" || prior.status === "failed");
+    const badreq = samePkg ? (Number(prior.badreq) || 0) : 0;
     return this.save({
       fwId, name, product, sha256: sha256.toLowerCase(), previous, resume,
-      phase: "checked", status: "running", code: null, served: 0, badreq: 0,
+      phase: "checked", status: "running", code: null, served: 0, badreq,
       started: Date.now(), updated: Date.now(),
       lastGood: prior?.status === "done" ? { fwId: prior.fwId, name: prior.name, product: prior.product, sha256: prior.sha256 } : prior?.lastGood || null,
     });
@@ -299,17 +303,18 @@ export const HELP = {
   notfound: ["Nothing answered as an FM-1.", "Check the cable, then press Check connection. If it still does not answer, open Screen black or not found? below."],
   model: ["The connected unit is a different product than this package is for.", "Pick a package made for the connected unit. Nothing was written."],
   inupdate: ["The FM-1 is waiting in update mode from an earlier install.", "Press Finish interrupted install with the same firmware, or Roll back to put the previous firmware back."],
-  downloadmode: ["The running firmware does not take updates over USB-MIDI. Nothing was written.", "This app cannot install on this unit. See Advanced recovery under Recovery and help for what a separate tool can do."],
+  downloadmode: ["The unit is in ROM download mode, not on USB-MIDI. Nothing was written.", "Press Recovery flash (download mode) or Recover to stock to write firmware to it from here — no other program needed."],
+  aborted: ["You stopped the install. The FM-1 is safe, waiting in update mode — stopping between packets does not damage it.", "Press Finish interrupted install to resume the same firmware, or Recover to stock. Do not switch it off."],
   stopped: ["The FM-1 stopped answering during the install.", "Do not switch it off. Replug the USB cable, press Check connection, and if it shows update mode press Finish interrupted install."],
   lost: ["The FM-1 was disconnected during the install.", "Do not switch it off. Reconnect the cable, press Check connection, and if it shows update mode press Finish interrupted install. If it was switched off or its battery ran out, it may not return to update mode: open Screen black or not found?"],
-  badreq: ["The FM-1 asked for data outside the package, so the install stopped.", "Do not switch it off. Try Finish interrupted install once with the same firmware; if it stops the same way, do not keep retrying: use Roll back, or see Advanced recovery."],
-  badreqlimit: ["The same package failed the same way twice (bad request outside the image).", "Do not Finish that package again. Use Roll back if offered, or Advanced recovery. Keep the FM-1 powered."],
+  badreq: ["The FM-1 asked for data outside the package, so the install stopped.", "Do not switch it off. Try Finish interrupted install once with the same firmware; if it stops the same way, do not keep retrying: use Roll back, or Recover to stock."],
+  badreqlimit: ["The same package failed the same way twice (bad request outside the image).", "Do not Finish that package again. Use Roll back if offered, or Recover to stock. Keep the FM-1 powered."],
   noloader: ["The update loader did not appear after the first step. Nothing was written to the firmware area yet.", "Replug the USB cable, press Check connection, and if it shows update mode press Finish interrupted install; if it shows the old firmware, press Install again."],
   noreturn: ["The firmware was written but the FM-1 did not restart on its own.", "Power-cycle the FM-1, then press SCAN to check the new firmware."],
   mismatch: ["The FM-1 restarted with a different firmware than the one written.", "It is running, so it can still be updated. Press Install once more with the same firmware; if it happens again, stop and check that the package is the one you meant."],
   sourcemismatch: ["This is not the package the interrupted install was writing.", "Finish with the same firmware, or use Roll back."],
-  vaultmissing: ["This device no longer has a copy of that firmware package, so Finish / Roll back cannot run safely.", "Re-select the same .fwsc (or the same list entry), then try again. Prefer a full flash restore from Advanced recovery if you have a backup."],
-  norollback: ["There is no previous in-app install to roll back to on this computer.", "Restore from a full flash backup (Advanced recovery) if you made one, or install a known-good catalog firmware once the unit answers again."],
+  vaultmissing: ["This device no longer has a copy of that firmware package, so Finish / Roll back cannot run safely.", "Re-select the same .fwsc (or the same list entry), then try again. Or press Recover to stock to write the bundled factory firmware."],
+  norollback: ["There is no previous in-app install to roll back to on this computer.", "Press Recover to stock to write the bundled factory firmware (the safe way back from a bad or interrupted install), or install a known-good firmware from the list once the unit answers again."],
   unsavedjournal: ["This browser blocked saving the install journal, so a crash may not offer Finish interrupted install.", "Cancel unless you can keep this window open until the FM-1 restarts, or use the desktop app."],
   windowsusb: ["This firmware package is blocked on Windows: its USB stack prevents FM-1 MIDI from appearing.", "Pick Mutable Dreams, Felucca, or stock from the list. Press Fix USB if you already flashed a blocked build and Check finds no MIDI. MASIF stays macOS-only for USB."],
 };
@@ -318,7 +323,6 @@ export function explain(error) {
   const [what, next] = HELP[code] || [(error && error.message) || String(error), "Open Recovery and help below."];
   return { code, what, next, detail: (error && error.message) || "" };
 }
-
 
 // E8: the flash journal is per device. One shared record let the FM-1 page offer to "finish"
 // an SMK-37 install (and vice versa); each page now keeps its own journal, and a pre-split

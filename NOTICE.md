@@ -9,7 +9,9 @@ Rust→WebAssembly pi32v2 emulation engine and the base player page.
 
 ## Bundled firmware
 The `.fwsc` files under `site/` are the separate work of their authors, redistributed unchanged
-under their own GPL, MPL, MIT, or other stated open-source licenses. See
+under their own GPL, MPL, MIT, or other stated open-source licenses. Two of them — the FM-1 and
+SMK-37 Elite factory stock images — are M-VAVE's own firmware, bundled unchanged so the app can
+recover a device to stock. See
 [THIRD-PARTY.md](THIRD-PARTY.md) for authors and corresponding source,
 [FIRMWARE-SOURCES.json](FIRMWARE-SOURCES.json) for exact package hashes and identities, and
 [LICENSES](LICENSES/) for the license texts shipped with the application.

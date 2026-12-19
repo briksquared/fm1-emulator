@@ -2,7 +2,7 @@
 
 # FM-1 Emulator
 
-An offline desktop emulator for the **M-VAVE FM-1** and **SMK-37**. Run FM-1 and SMK-37 firmware with no hardware:
+Browse through firmwares until you find one you like abd then flash it. This is also an offline desktop emulator for the **M-VAVE FM-1** and **SMK-37**. Run FM-1 and SMK-37 firmware with no hardware:
 choose a firmware, press **Start**, and play with your M-Vave, computer keyboard, mouse, or a MIDI controller.
 
 [![Release](https://img.shields.io/github/v/release/briksquared/fm1-emulator?label=release&style=flat)](https://github.com/briksquared/fm1-emulator/releases/latest)

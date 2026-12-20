@@ -27,6 +27,7 @@ choose a firmware, press **Start**, and play with your M-Vave, computer keyboard
 
 **Load firmware**
 - 524 open-license firmwares built in, every one boot-checked — search by name, ID, version, author, license, or description
+- **Open-source firmwares bundled** - 524 packages, newest first, unique, fully offline
 - Drag any `.fwsc` file onto the window to load your own
 - Dedicated SMK-37 page for the 37-key M-VAVE keyboard
 - Update radar finds newly published open-license packages; downloads only the ones you pick

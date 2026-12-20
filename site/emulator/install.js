@@ -154,6 +154,7 @@ function build(side) {
         <button type="button" id="inst-resume2">Finish interrupted install</button>
         <button type="button" id="inst-rollback" hidden>Roll back to previous firmware</button>
         <button type="button" id="inst-native-recovery">Recovery flash (download mode)</button>
+        <button type="button" id="inst-device-lab">Open flash recovery tool</button>
         <button type="button" id="inst-triage-check">Check what is connected</button>
         <button type="button" id="inst-copy">Copy troubleshooting info</button>
       </div>

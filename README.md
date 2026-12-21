@@ -60,12 +60,12 @@ The builds aren't code-signed, so your OS shows a one-time warning on first laun
 
 **Downloads of the latest release, by file:**
 
-![Windows Setup downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.7/FM-1-Emulator-Setup-1.1.7.exe?label=Windows%20Setup&style=flat)
-![Windows Portable downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.7/FM-1-Emulator-1.1.7-portable.exe?label=Windows%20Portable&style=flat)
-![macOS Apple Silicon downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.7/FM-1-Emulator-1.1.7-arm64.dmg?label=macOS%20Apple%20Silicon&style=flat)
-![macOS Intel downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.7/FM-1-Emulator-1.1.7-x64.dmg?label=macOS%20Intel&style=flat)
-![Linux AppImage downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.7/FM-1-Emulator-1.1.7-x86_64.AppImage?label=Linux%20AppImage&style=flat)
-![Linux deb downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.7/FM-1-Emulator-1.1.7-amd64.deb?label=Linux%20.deb&style=flat)
+![Windows Setup downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.8/FM-1-Emulator-Setup-1.1.8.exe?label=Windows%20Setup&style=flat)
+![Windows Portable downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.8/FM-1-Emulator-1.1.8-portable.exe?label=Windows%20Portable&style=flat)
+![macOS Apple Silicon downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.8/FM-1-Emulator-1.1.8-arm64.dmg?label=macOS%20Apple%20Silicon&style=flat)
+![macOS Intel downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.8/FM-1-Emulator-1.1.8-x64.dmg?label=macOS%20Intel&style=flat)
+![Linux AppImage downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.8/FM-1-Emulator-1.1.8-x86_64.AppImage?label=Linux%20AppImage&style=flat)
+![Linux deb downloads](https://img.shields.io/github/downloads/briksquared/fm1-emulator/v1.1.8/FM-1-Emulator-1.1.8-amd64.deb?label=Linux%20.deb&style=flat)
 
 <p align="center">
   <img src="docs/hero.jpg?v=2026-12-11" alt="FM-1 Emulator — AURORA" width="760">

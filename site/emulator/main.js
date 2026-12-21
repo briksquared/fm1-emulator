@@ -119,9 +119,10 @@ let chip = okChip(params.get("chip") || stored("fm1.chip") || "");
 // Flash read timing: "0" Typical (datasheet typical), "1" Maximum (worst-case). Only applies when a chip is chosen.
 const okTiming = (v) => v === "1" ? "1" : "0";
 let timing = okTiming(params.get("timing") || stored("fm1.timing") || "0");
-// the audio buffer: "interactive" (small: keys answer quickly) unless this device needed a larger
-// one ("playback", offered when the sound drops out with time to spare; ?latency= overrides)
-const defaultLatency = () => (window.FM1Desktop ? "playback" : "interactive");
+// the audio buffer: "playback" (large) by default everywhere — heavy firmware on the interpreter
+// has a thin real-time margin and the small "interactive" buffer crackled on the web build.
+// "interactive" (keys answer quicker) stays selectable; ?latency= overrides.
+const defaultLatency = () => "playback";
 let latency = params.get("latency") || stored("fm1.latency") || defaultLatency();
 
 const canvas = document.getElementById("panel");

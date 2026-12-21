@@ -72,6 +72,7 @@ css.textContent = `
   .install-box.lay-boxoff .fi-pitch{display:none}
   .install-box > .lay-boxbar{position:absolute!important;top:8px;right:8px}
   .install-box > .lay-boxbar .lay-boxname{display:none!important}
+  .lay-box:not(.lay-boxoff) .eyebrow,.install-box:not(.lay-boxoff) .fi-eye{padding-right:40px}
   #lay-dock{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;padding:4px 12px;background:var(--ui-bar,var(--bar,#0d0e10));
     border-bottom:1px solid var(--ui-line,#1c1e23);font:11.5px 'Space Grotesk',-apple-system,'Segoe UI',sans-serif;color:var(--ui-dim,#8b9099);position:relative;z-index:41}
   #lay-dock[hidden]{display:none}

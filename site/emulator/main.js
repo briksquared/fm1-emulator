@@ -66,6 +66,17 @@ let bundledCatalog;
 try {
   bundledCatalog = await (await fetchOk(`${DEVICE === "smk37" ? "smk37/" : ""}firmwares.json?v=${catalogRev}`)).json();
 } catch (e) { bootFail("loading the firmware catalog", e); }
+if (DEVICE === "smk37") {
+  // The SMK-37 runs the FM-1 firmwares unchanged (same chip), so offer the whole FM-1 catalog
+  // here too, after the SMK-37-native ports. Skip ids already listed, the FM-1 a dedicated
+  // SMK-37 port already covers (its `fm1` twin), and the FM-1 factory image (SMK-37 keeps its own).
+  try {
+    const have = new Set(bundledCatalog.firmwares.map((f) => f.id));
+    for (const f of bundledCatalog.firmwares) if (f.fm1) have.add(f.fm1);
+    const fm1 = await (await fetchOk(`firmwares.json?v=${catalogRev}`)).json();
+    bundledCatalog.firmwares.push(...fm1.firmwares.filter((f) => !f.stock && !have.has(f.id)));
+  } catch (e) { bootFail("loading the FM-1 firmware catalog", e); }
+}
 const source = globalThis.FM1Source;
 // Open-license radar finds only (firmwares.json is never rewritten). Prefer the current key;
 // still read the older open-source key so 1.1.0 remembers survive an update.
